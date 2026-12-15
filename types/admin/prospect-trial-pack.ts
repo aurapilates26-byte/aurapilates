@@ -13,4 +13,5 @@ export type ProspectTrialPackDto = {
   durationDisplay: string | null;
   sessionLabel: string;
   courseLabel: string;
+  courseSlug: string;
 };

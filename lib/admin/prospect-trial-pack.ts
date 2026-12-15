@@ -66,6 +66,7 @@ export async function resolveProspectTrialPack(courseSlug: string): Promise<Pros
     durationDisplay: formatPackDurationDisplay(pack.durationDays),
     sessionLabel: `1× ${label}`,
     courseLabel: label,
+    courseSlug,
   };
 }
 

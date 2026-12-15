@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { planningSessionPillLayout } from "@/lib/badge-classes";
-import { publicPanelSurfaceClass } from "@/lib/public-panel-surface";
+import { planningCourseCardToneClass } from "@/lib/planning-course-card-tone";
 
 type PlanningLevelPillProps = {
   levelLabel: string;
@@ -30,6 +30,7 @@ export function PlanningLevelPill({
 }
 
 type PlanningSessionCardProps = {
+  courseSlug: string;
   courseLabel: string;
   startTime: string;
   levelLabel?: string | null;
@@ -46,6 +47,7 @@ type PlanningSessionCardProps = {
 };
 
 export function PlanningSessionCard({
+  courseSlug,
   courseLabel,
   startTime,
   levelLabel,
@@ -56,6 +58,7 @@ export function PlanningSessionCard({
   statsBadges,
   variant = "public",
 }: PlanningSessionCardProps) {
+  const courseToneClass = planningCourseCardToneClass(courseSlug);
   const levelPill =
     levelLabel && levelToneClass ? (
       <PlanningLevelPill levelLabel={levelLabel} levelToneClass={levelToneClass} />
@@ -85,7 +88,7 @@ export function PlanningSessionCard({
   if (variant === "admin") {
     return (
       <article
-        className={`min-w-0 rounded-2xl border border-brand-medium/20 p-3 shadow-sm sm:p-4 ${publicPanelSurfaceClass}`}
+        className={`min-w-0 rounded-2xl border p-3 shadow-sm sm:p-4 ${courseToneClass}`}
       >
         <div className="min-w-0">
           <div className="flex items-start justify-between gap-3">
@@ -110,7 +113,7 @@ export function PlanningSessionCard({
   }
 
   return (
-    <article className={`rounded-2xl border border-brand-medium/20 p-3 shadow-sm sm:p-4 ${publicPanelSurfaceClass}`}>
+    <article className={`rounded-2xl border p-3 shadow-sm sm:p-4 ${courseToneClass}`}>
       <div className="min-w-0">
         <div className="flex items-start justify-between gap-3">
           <p className="text-sm font-semibold text-brand-dark sm:text-base">

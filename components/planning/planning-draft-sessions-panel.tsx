@@ -127,6 +127,7 @@ export function PlanningDraftSessionsPanel({
                 <PlanningSessionCard
                   key={item.id}
                   variant="admin"
+                  courseSlug={item.courseSlug}
                   courseLabel={courseLabelBySlug[item.courseSlug] ?? item.courseSlug}
                   startTime={item.startTime}
                   levelLabel={levelDisplay?.label}

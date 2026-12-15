@@ -19,6 +19,7 @@ import {
 import { ListPageSummary, ListPagination } from "@/components/dashboard/list-pagination";
 import { MemberPackStateCards } from "@/components/dashboard/member-pack-state-cards";
 import {
+  memberActivityBadgeClass,
   MEMBER_PRIMARY_PACK_KIND_LABELS,
   memberPrimaryPackBadgeClass,
   type MemberPackStateFilter,
@@ -1198,11 +1199,9 @@ export const MembersManager = forwardRef<MembersManagerHandle, MembersManagerPro
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
-                          className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
-                            hasAttendedSessionsByMemberId[m.id]
-                              ? "border border-emerald-200 bg-emerald-50 text-emerald-900"
-                              : "border border-zinc-200 bg-zinc-50 text-zinc-800"
-                          }`}
+                          className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${memberActivityBadgeClass(
+                            hasAttendedSessionsByMemberId[m.id] ?? false,
+                          )}`}
                         >
                           {hasAttendedSessionsByMemberId[m.id] ? "Active" : "Inactive"}
                         </span>
@@ -1344,11 +1343,9 @@ export const MembersManager = forwardRef<MembersManagerHandle, MembersManagerPro
                             <td className="px-4 py-4 text-center">
                               <div className="flex flex-col items-center gap-1">
                                 <span
-                                  className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${
-                                    hasAttendedSessionsByMemberId[m.id]
-                                      ? "border border-emerald-200 bg-emerald-50 text-emerald-900"
-                                      : "border border-zinc-200 bg-zinc-50 text-zinc-800"
-                                  }`}
+                                  className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-semibold ${memberActivityBadgeClass(
+                                    hasAttendedSessionsByMemberId[m.id] ?? false,
+                                  )}`}
                                 >
                                   {hasAttendedSessionsByMemberId[m.id] ? "Active" : "Inactive"}
                                 </span>

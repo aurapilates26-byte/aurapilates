@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { planningCourseCardToneClass } from "@/lib/planning-course-card-tone";
 
 type PublicCourseCardProps = {
   slug: string;
@@ -21,10 +22,11 @@ export function PublicCourseCard({
   const isFeatured = variant === "featured";
   const isCompact = variant === "compact";
   const isCarousel = variant === "carousel";
+  const courseToneClass = planningCourseCardToneClass(slug);
 
   return (
     <article
-      className={`flex h-full min-h-0 flex-col overflow-hidden rounded-2xl bg-white shadow-sm ${className}`.trim()}
+      className={`flex h-full min-h-0 flex-col overflow-hidden rounded-2xl border shadow-sm ${courseToneClass} ${className}`.trim()}
     >
       <div
         className={

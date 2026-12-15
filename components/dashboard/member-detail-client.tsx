@@ -41,7 +41,10 @@ import {
   computePersonalDiscountPreviewFromForm,
 } from "@/lib/member-personal-discount";
 import type { PersonalDiscountType } from "@/types/admin/pack-payment";
-import { memberPrimaryPackBadgeClass } from "@/lib/member-primary-pack-state";
+import {
+  memberActivityBadgeClass,
+  memberPrimaryPackBadgeClass,
+} from "@/lib/member-primary-pack-state";
 import { selectBookablePackOptions } from "@/lib/bookable-pack-options";
 
 type SlotRow = {
@@ -1198,11 +1201,9 @@ export function MemberDetailClient({
                   <p className="text-lg font-semibold text-brand-dark">{displayName}</p>
                 </div>
                 <span
-                  className={`inline-flex w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                    member.hasAttendedPrimaryPackSession
-                      ? "border border-emerald-200 bg-emerald-50 text-emerald-900"
-                      : "border border-zinc-200 bg-zinc-50 text-zinc-800"
-                  }`}
+                  className={`inline-flex w-fit rounded-full border px-2.5 py-0.5 text-xs font-semibold ${memberActivityBadgeClass(
+                    member.hasAttendedPrimaryPackSession,
+                  )}`}
                 >
                   {member.hasAttendedPrimaryPackSession ? "Actif" : "Inactif"}
                 </span>

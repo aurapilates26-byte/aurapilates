@@ -170,6 +170,7 @@ export function PlanningHistoricalPeriodPanel({
                 <PlanningSessionCard
                   key={item.id}
                   variant="admin"
+                  courseSlug={item.courseSlug}
                   courseLabel={courseLabelBySlug[item.courseSlug] ?? item.courseSlug}
                   startTime={item.startTime}
                   levelLabel={levelDisplay?.label}

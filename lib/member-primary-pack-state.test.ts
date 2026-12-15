@@ -4,6 +4,10 @@ import { assignConsumedReservationsToEnrollments } from "./member-pack-consumpti
 import {
   classifyPrimaryPackKind,
   isPrimaryPackOperationallyActive,
+  memberActivityBadgeClass,
+  memberPrimaryPackBadgeClass,
+  memberPrimaryPackStatCardActiveClass,
+  memberPrimaryPackStatCardIdleClass,
 } from "./member-primary-pack-state";
 
 describe("isPrimaryPackOperationallyActive", () => {
@@ -119,6 +123,31 @@ describe("classifyPrimaryPackKind vs prolongation", () => {
         remainingSessions: 0,
       }),
       "finished",
+    );
+  });
+});
+
+describe("member primary pack state tones", () => {
+  it("utilise une palette sémantique distincte des couleurs des cours", () => {
+    assert.match(memberPrimaryPackBadgeClass("consuming"), /amber/);
+    assert.match(memberPrimaryPackStatCardIdleClass("consuming"), /amber/);
+    assert.match(memberPrimaryPackStatCardActiveClass("consuming"), /amber/);
+
+    assert.match(memberPrimaryPackBadgeClass("expired"), /stone/);
+    assert.match(memberPrimaryPackStatCardIdleClass("expired"), /stone/);
+    assert.match(memberPrimaryPackStatCardActiveClass("expired"), /stone/);
+  });
+
+  it("garde la même couleur pour les états en attente et prolongés", () => {
+    assert.match(memberPrimaryPackBadgeClass("pending"), /orange/);
+    assert.match(memberPrimaryPackStatCardIdleClass("prolonged"), /sky/);
+    assert.match(memberPrimaryPackStatCardActiveClass("prolonged"), /sky/);
+  });
+
+  it("harmonise le badge actif avec la tonalité du cours En cours", () => {
+    assert.equal(
+      memberActivityBadgeClass(true),
+      memberPrimaryPackBadgeClass("consuming"),
     );
   });
 });

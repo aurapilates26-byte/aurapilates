@@ -9,6 +9,10 @@ import { packHasUnconsumedSessions } from "@/lib/member-pack-remaining";
 import { formatPackPriceDt } from "@/lib/public-pack-display";
 import { packCategoryMenuLabel } from "@/lib/pack-categories";
 import {
+  memberPrimaryPackBadgeClass,
+  type MemberPrimaryPackKind,
+} from "@/lib/member-primary-pack-state";
+import {
   EMPTY_MEMBER_OWNED_PACKS,
   dispatchMemberOwnedPacksChanged,
   subscribeMemberOwnedPacksChanged,
@@ -34,7 +38,7 @@ function formatPackSessionsValue(count: number | null): string {
   return String(count);
 }
 
-type PackBadgeKind = "consuming" | "prolonged" | "pending" | "finished" | "expired";
+type PackBadgeKind = Exclude<MemberPrimaryPackKind, "none">;
 
 function isPackDateExpired(pack: MemberOwnedPackDto): boolean {
   if (!pack.packExpiresAt) return false;
@@ -62,22 +66,6 @@ function getPackBadgeKind(pack: MemberOwnedPackDto): PackBadgeKind {
   if (!pack.packStartedAt) return "pending";
 
   return "consuming";
-}
-
-function packBadgeClass(kind: PackBadgeKind): string {
-  if (kind === "consuming") {
-    return "border-emerald-200 bg-emerald-50 text-emerald-900";
-  }
-  if (kind === "prolonged") {
-    return "border-amber-200 bg-amber-50 text-amber-900";
-  }
-  if (kind === "pending") {
-    return "border-amber-200 bg-amber-50 text-amber-900";
-  }
-  if (kind === "finished") {
-    return "border-zinc-200 bg-zinc-100 text-zinc-700";
-  }
-  return "border-red-200 bg-red-50 text-red-800";
 }
 
 function packBadgeLabel(kind: PackBadgeKind): string {
@@ -385,7 +373,7 @@ export function MemberOwnedPacksPanel({ memberId, reloadToken = 0 }: MemberOwned
                   </span>
                 ) : null}
                 <span
-                  className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${packBadgeClass(badgeKind)}`}
+                  className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${memberPrimaryPackBadgeClass(badgeKind)}`}
                 >
                   {packBadgeLabel(badgeKind)}
                 </span>

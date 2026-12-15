@@ -4,6 +4,11 @@ type CourseTone = {
   statActive: string;
 };
 
+const COURSE_SLUG_ALIASES: Record<string, string> = {
+  "cours-de-yoga": "yoga",
+  "cours-de-dance": "dance",
+};
+
 const COURSE_TONES: Record<string, CourseTone> = {
   "pilates-reformer": {
     surface: "border-brand-medium/25 bg-amber-200/90",
@@ -44,7 +49,8 @@ const DEFAULT_TONE: CourseTone = {
 };
 
 function courseTone(courseSlug: string): CourseTone {
-  return COURSE_TONES[courseSlug] ?? DEFAULT_TONE;
+  const normalizedSlug = COURSE_SLUG_ALIASES[courseSlug] ?? courseSlug;
+  return COURSE_TONES[normalizedSlug] ?? DEFAULT_TONE;
 }
 
 /** Fond de carte planning selon le type de cours (grille admin). */

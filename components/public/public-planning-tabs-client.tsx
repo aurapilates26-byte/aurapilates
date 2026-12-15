@@ -120,6 +120,7 @@ export function PublicPlanningTabsClient({ rows, initialPeriodConfig }: PublicPl
           {rowsForDay.map((row) => (
             <PlanningSessionCard
               key={row.id}
+              courseSlug={row.courseSlug}
               courseLabel={row.courseTitle}
               startTime={row.startTime}
               levelLabel={row.levelLabel}

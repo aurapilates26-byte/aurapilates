@@ -1,6 +1,7 @@
 "use client";
 
 import type { ProspectTrialPackDto } from "@/types/admin/prospect-trial-pack";
+import { planningCourseCardToneClass } from "@/lib/planning-course-card-tone";
 
 type PackSummaryCardProps = {
   pack: Pick<
@@ -13,6 +14,7 @@ type PackSummaryCardProps = {
     | "promotionLabel"
     | "sessionLabel"
     | "courseLabel"
+    | "courseSlug"
     | "durationDisplay"
     | "features"
   >;
@@ -31,10 +33,11 @@ export function PackSummaryCard({ pack, trialSessionLabel, compact = false }: Pa
   const sessionLine = trialSessionLabel ?? pack.sessionLabel;
   const durationSuffix = pack.durationDisplay ? ` · Valide ${pack.durationDisplay}` : "";
   const priceLabel = formatPackPrice(pack.listPriceDinars, pack.priceDisplay);
+  const courseToneClass = planningCourseCardToneClass(pack.courseSlug);
 
   if (compact) {
     return (
-      <article className="rounded-xl border border-brand-medium/20 bg-zinc-50/50 px-3 py-2.5">
+      <article className={`rounded-xl border px-3 py-2.5 ${courseToneClass}`}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-brand-dark/45">
@@ -61,7 +64,7 @@ export function PackSummaryCard({ pack, trialSessionLabel, compact = false }: Pa
   }
 
   return (
-    <article className="relative overflow-hidden rounded-2xl border border-brand-medium/20 bg-gradient-to-b from-white to-zinc-50/80 p-5 shadow-sm sm:p-6">
+    <article className={`relative overflow-hidden rounded-2xl border p-5 shadow-sm sm:p-6 ${courseToneClass}`}>
       <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-brand-dark/55 via-brand-dark/20 to-transparent" />
 
       <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-dark/50">Pack séance à l&apos;unité</p>

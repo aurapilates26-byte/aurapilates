@@ -12,6 +12,7 @@ import {
   ProspectPresenceStatusBadges,
 } from "@/components/dashboard/reservations/prospect-row-actions";
 import { planningLevelLabelFr } from "@/lib/planning-public-labels";
+import { planningCourseCardToneClass } from "@/lib/planning-course-card-tone";
 import { Input } from "@/components/ui";
 import { AdminWhatsAppOpenButton } from "@/components/dashboard/admin-whatsapp-open-button";
 
@@ -33,6 +34,7 @@ type RosterRow = {
 
 type RosterClass = {
   planningId: string;
+  courseSlug: string;
   courseLabel: string;
   startTime: string;
   endTime: string;
@@ -55,6 +57,7 @@ type RosterResponse = {
   classes: RosterClass[];
   upcomingClass?: {
     planningId: string;
+    courseSlug: string;
     courseLabel: string;
     startTime: string;
     endTime: string;
@@ -69,6 +72,7 @@ type RosterResponse = {
   } | null;
   nextUpcomingClass?: {
     planningId: string;
+    courseSlug: string;
     courseLabel: string;
     startTime: string;
     endTime: string;
@@ -719,8 +723,8 @@ export function PresenceRosterClient({ initialQrPublicId }: { initialQrPublicId:
               return (
                 <section
                   key={classItem.planningId}
-                  className={`rounded-xl border p-4 ${
-                    classItem.scannedReservationId ? "border-brand-medium/40 bg-brand-light/15" : "border-brand-medium/20 bg-zinc-50/50"
+                  className={`rounded-xl border p-4 ${planningCourseCardToneClass(classItem.courseSlug)} ${
+                    classItem.scannedReservationId ? "ring-2 ring-brand-dark/20" : ""
                   }`}
                 >
                   <div className="flex flex-col gap-2">
@@ -876,7 +880,9 @@ export function PresenceRosterClient({ initialQrPublicId }: { initialQrPublicId:
             })}
 
             {roster?.upcomingClass ? (
-              <section className="rounded-xl border border-brand-medium/20 bg-white p-4">
+              <section
+                className={`rounded-xl border p-4 ${planningCourseCardToneClass(roster.upcomingClass.courseSlug)}`}
+              >
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-dark/60">
                   Prochain cours réservé
                 </p>
@@ -927,7 +933,9 @@ export function PresenceRosterClient({ initialQrPublicId }: { initialQrPublicId:
             ) : null}
 
             {roster?.nextUpcomingClass && roster?.upcomingClass ? (
-              <section className="rounded-xl border border-brand-medium/20 bg-white p-4">
+              <section
+                className={`rounded-xl border p-4 ${planningCourseCardToneClass(roster.nextUpcomingClass.courseSlug)}`}
+              >
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-dark/60">
                   Autre cours à venir
                 </p>

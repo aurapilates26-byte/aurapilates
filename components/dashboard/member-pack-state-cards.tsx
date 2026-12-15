@@ -13,16 +13,9 @@ import type {
   MemberPrimaryPackStateCounts,
 } from "@/lib/member-primary-pack-state";
 import {
-  planningCourseStatCardActiveClass,
-  planningCourseStatCardIdleClass,
-} from "@/lib/planning-course-card-tone";
-
-const MEMBER_PACK_STATE_TONES = {
-  consuming: "pilates-reformer",
-  expired: "mat-pilates",
-  prolonged: "yoga",
-  finished: "dance",
-} as const;
+  memberPrimaryPackStatCardActiveClass,
+  memberPrimaryPackStatCardIdleClass,
+} from "@/lib/member-primary-pack-state";
 
 type MemberPackStateCardsProps = {
   counts: MemberPrimaryPackStateCounts;
@@ -45,32 +38,32 @@ export function MemberPackStateCards({ counts, value, onChange }: MemberPackStat
       label: "En cours",
       count: counts.consuming,
       icon: <StatPlayIcon />,
-      activeClass: planningCourseStatCardActiveClass(MEMBER_PACK_STATE_TONES.consuming),
-      idleClass: planningCourseStatCardIdleClass(MEMBER_PACK_STATE_TONES.consuming),
+      activeClass: memberPrimaryPackStatCardActiveClass("consuming"),
+      idleClass: memberPrimaryPackStatCardIdleClass("consuming"),
     },
     {
       id: "expired",
       label: "Expiré",
       count: counts.expired,
       icon: <StatExpiredIcon />,
-      activeClass: planningCourseStatCardActiveClass(MEMBER_PACK_STATE_TONES.expired),
-      idleClass: planningCourseStatCardIdleClass(MEMBER_PACK_STATE_TONES.expired),
+      activeClass: memberPrimaryPackStatCardActiveClass("expired"),
+      idleClass: memberPrimaryPackStatCardIdleClass("expired"),
     },
     {
       id: "prolonged",
       label: "Prolongé",
       count: counts.prolonged,
       icon: <StatProlongedIcon />,
-      activeClass: planningCourseStatCardActiveClass(MEMBER_PACK_STATE_TONES.prolonged),
-      idleClass: planningCourseStatCardIdleClass(MEMBER_PACK_STATE_TONES.prolonged),
+      activeClass: memberPrimaryPackStatCardActiveClass("prolonged"),
+      idleClass: memberPrimaryPackStatCardIdleClass("prolonged"),
     },
     {
       id: "finished",
       label: "Terminé",
       count: counts.finished,
       icon: <StatFinishedIcon />,
-      activeClass: planningCourseStatCardActiveClass(MEMBER_PACK_STATE_TONES.finished),
-      idleClass: planningCourseStatCardIdleClass(MEMBER_PACK_STATE_TONES.finished),
+      activeClass: memberPrimaryPackStatCardActiveClass("finished"),
+      idleClass: memberPrimaryPackStatCardIdleClass("finished"),
     },
   ];
 

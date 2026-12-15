@@ -8,6 +8,7 @@ import { ConfirmDialog } from "@/components/ui";
 import { badgeClasses } from "@/lib/badge-classes";
 import { planningLevelBadgeClass } from "@/lib/planning-level-badge";
 import { planningLevelLabelFr } from "@/lib/planning-public-labels";
+import { planningCourseCardToneClass } from "@/lib/planning-course-card-tone";
 import { useToast } from "@/components/ui/toast-provider";
 import { AddProspectDialog } from "@/components/dashboard/reservations/add-prospect-dialog";
 import type { ProspectRow } from "@/components/dashboard/reservations/prospect-types";
@@ -23,6 +24,7 @@ import { ExpiredPackMembersDrawer } from "@/components/dashboard/reservations/ex
 
 type SlotRow = {
   planningId: string;
+  courseSlug: string;
   courseLabel: string;
   startTime: string;
   endTime: string;
@@ -178,6 +180,18 @@ function formatYmdDisplay(ymd: string) {
   const mm = String(d.getMonth() + 1).padStart(2, "0");
   const yyyy = d.getFullYear();
   return `${dd}-${mm}-${yyyy}`;
+}
+
+function reservationCountForSlots(slots: SlotRow[]): number {
+  return slots.reduce(
+    (total, slot) =>
+      total +
+      slot.stats.booked +
+      slot.stats.attended +
+      slot.stats.waitlist +
+      (slot.stats.prospects ?? 0),
+    0,
+  );
 }
 
 export function AdminReservationsClient() {
@@ -687,15 +701,28 @@ export function AdminReservationsClient() {
     );
   }
 
-  function renderDaySection(title: string, dayYmd: string, daySlots: SlotRow[]) {
+  function renderDaySection(
+    title: string,
+    dayYmd: string,
+    daySlots: SlotRow[],
+    showReservationCount = true,
+  ) {
     const filteredSlots =
       searchData && memberQuery.trim().length >= 2
         ? daySlots.filter((s) => searchByKey.has(`${dayYmd}:${s.planningId}`))
         : daySlots;
+    const reservationCount = reservationCountForSlots(filteredSlots);
 
     return (
       <div>
-        <h3 className="mb-3 text-sm font-semibold text-brand-dark/80">{title}</h3>
+        <h3 className="mb-3 flex flex-wrap items-center gap-2 text-sm font-semibold text-brand-dark/80">
+          {title}
+          {showReservationCount ? (
+            <span className="rounded-full border border-brand-medium/20 bg-white px-2 py-0.5 text-[11px] font-semibold text-brand-dark/70">
+              {reservationCount} réservation{reservationCount > 1 ? "s" : ""}
+            </span>
+          ) : null}
+        </h3>
 
         {filteredSlots.length === 0 ? (
           <p className="text-sm text-brand-dark/65">
@@ -706,8 +733,10 @@ export function AdminReservationsClient() {
             {filteredSlots.map((s) => (
               <article
                 key={`${dayYmd}-${s.planningId}`}
-                className={`cursor-pointer rounded-2xl border border-brand-medium/20 bg-white p-2 shadow-sm transition sm:p-4 ${
-                  expandedKey === `${dayYmd}:${s.planningId}` ? "ring-2 ring-brand-medium/20" : "hover:bg-zinc-50/40"
+                className={`cursor-pointer rounded-2xl border p-2 shadow-sm transition sm:p-4 ${planningCourseCardToneClass(s.courseSlug)} ${
+                  expandedKey === `${dayYmd}:${s.planningId}`
+                    ? "ring-2 ring-brand-dark/20"
+                    : "hover:shadow-md"
                 }`}
                 role="button"
                 tabIndex={0}
@@ -879,6 +908,12 @@ export function AdminReservationsClient() {
                     ? "Résultats de recherche (7 jours)"
                     : "Réservations des 7 prochains jours"}
               </h2>
+              {date && slots ? (
+                <span className="rounded-full border border-brand-medium/20 bg-white px-2.5 py-1 text-xs font-semibold text-brand-dark/70">
+                    {reservationCountForSlots(orderedSlots)} réservation
+                    {reservationCountForSlots(orderedSlots) > 1 ? "s" : ""}
+                </span>
+              ) : null}
               {date && date < todayYmd ? (
                 <span className="inline-flex items-center gap-1 rounded-full border border-zinc-300 bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-700">
                   <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current" aria-hidden="true">
@@ -899,7 +934,12 @@ export function AdminReservationsClient() {
                       <p className="leading-5">Aucun cours disponible pour le moment.</p>
                     </div>
                   ) : null}
-                  {renderDaySection(`Date · ${formatYmdDisplay(slots.date)}`, slots.date, orderedSlots)}
+                  {renderDaySection(
+                    `Date · ${formatYmdDisplay(slots.date)}`,
+                    slots.date,
+                    orderedSlots,
+                    false,
+                  )}
                 </div>
               ) : (
                 <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">

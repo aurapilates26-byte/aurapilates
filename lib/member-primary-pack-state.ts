@@ -6,6 +6,10 @@ import {
   startOfLocalToday,
 } from "@/lib/calendar-day";
 import { addPackDurationToStartDate } from "@/lib/pack-duration";
+import {
+  planningCourseStatCardActiveClass,
+  planningCourseStatCardIdleClass,
+} from "@/lib/planning-course-card-tone";
 
 export type MemberPrimaryPackKind =
   | "consuming"
@@ -41,6 +45,17 @@ export const MEMBER_PRIMARY_PACK_KIND_LABELS: Record<MemberPrimaryPackKind, stri
   expired: "Expiré",
   finished: "Terminé",
   none: "Sans pack",
+};
+
+const MEMBER_PACK_STATE_COURSE_SLUG: Record<
+  Exclude<MemberPrimaryPackKind, "none">,
+  string
+> = {
+  consuming: "pilates-reformer",
+  prolonged: "yoga",
+  pending: "coaching-prive",
+  expired: "mat-pilates",
+  finished: "dance",
 };
 
 export function emptyMemberPrimaryPackStateCounts(): MemberPrimaryPackStateCounts {
@@ -137,10 +152,23 @@ export function classifyPrimaryPackKind(input: {
 }
 
 export function memberPrimaryPackBadgeClass(kind: MemberPrimaryPackKind): string {
-  if (kind === "consuming") return "border-emerald-200 bg-emerald-50 text-emerald-900";
-  if (kind === "prolonged") return "border-amber-200 bg-amber-50 text-amber-900";
-  if (kind === "pending") return "border-amber-200 bg-amber-50 text-amber-900";
-  if (kind === "expired") return "border-red-200 bg-red-50 text-red-800";
-  if (kind === "finished") return "border-zinc-200 bg-zinc-100 text-zinc-700";
-  return "border-zinc-200 bg-zinc-50 text-zinc-600";
+  if (kind === "none") return "border-zinc-200 bg-zinc-50 text-zinc-600";
+  return `${memberPrimaryPackStatCardIdleClass(kind)} text-brand-dark/85`;
+}
+
+export function memberPrimaryPackStatCardIdleClass(kind: MemberPrimaryPackKind): string {
+  if (kind === "none") return "border-zinc-200 bg-zinc-50";
+  return planningCourseStatCardIdleClass(MEMBER_PACK_STATE_COURSE_SLUG[kind]);
+}
+
+export function memberPrimaryPackStatCardActiveClass(kind: MemberPrimaryPackKind): string {
+  if (kind === "none") {
+    return "border-zinc-400 bg-zinc-100 ring-2 ring-zinc-300";
+  }
+  return planningCourseStatCardActiveClass(MEMBER_PACK_STATE_COURSE_SLUG[kind]);
+}
+
+export function memberActivityBadgeClass(isActive: boolean): string {
+  if (isActive) return memberPrimaryPackBadgeClass("consuming");
+  return "border-zinc-200 bg-zinc-50";
 }
