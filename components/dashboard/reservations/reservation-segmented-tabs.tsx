@@ -23,6 +23,8 @@ type ReservationSegmentedTabsProps = {
   counts?: Partial<Record<ReservationsListTab, number>>;
   /** Détail par cours pour l'onglet Historique (pack Reformer + Mat, etc.). */
   historyCourseBreakdown?: ReservationHistoryCourseCount[];
+  /** Couleurs spécifiques aux onglets, sans changer le style des autres usages. */
+  tabToneClasses?: Partial<Record<ReservationsListTab, { active: string; idle: string }>>;
 };
 
 function TabCountBadge({ count, selected }: { count: number; selected: boolean }) {
@@ -89,6 +91,7 @@ export function ReservationSegmentedTabs({
   tabs = DEFAULT_TAB_ORDER,
   counts,
   historyCourseBreakdown,
+  tabToneClasses,
 }: ReservationSegmentedTabsProps) {
   return (
     <div
@@ -98,6 +101,7 @@ export function ReservationSegmentedTabs({
     >
       {tabs.map((tab) => {
         const isSelected = value === tab;
+        const tabTone = tabToneClasses?.[tab];
         const label = RESERVATION_TAB_LABELS[tab];
         const count = counts?.[tab];
         const breakdown = tab === "history" ? historyCourseBreakdown : undefined;
@@ -125,7 +129,7 @@ export function ReservationSegmentedTabs({
               key={tab}
               type="button"
               role="tab"
-              className={`${tabBtnBase} ${tabBtnActive}`}
+              className={`${tabBtnBase} ${tabTone?.active ?? tabBtnActive}`}
               onClick={() => onChange(tab)}
               aria-selected="true"
               aria-label={tabAriaLabel}
@@ -140,7 +144,7 @@ export function ReservationSegmentedTabs({
             key={tab}
             type="button"
             role="tab"
-            className={`${tabBtnBase} ${tabBtnIdle}`}
+            className={`${tabBtnBase} ${tabTone?.idle ?? tabBtnIdle}`}
             onClick={() => onChange(tab)}
             aria-selected="false"
             aria-label={tabAriaLabel}

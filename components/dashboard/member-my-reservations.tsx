@@ -12,7 +12,9 @@ import {
 import { useMemberBookingStore } from "@/store/member/member-booking-store";
 import type { MemberReservationItem } from "@/types/member/booking";
 import { ReservationSegmentedTabs } from "@/components/dashboard/reservations/reservation-segmented-tabs";
+import { reservationStatusBadgeClass } from "@/components/dashboard/reservations/reservation-status-styles";
 import { buildReservationHistoryCounts } from "@/lib/reservation-history-counts";
+import { memberReservationCourseToneClass } from "@/lib/planning-course-card-tone";
 
 const cancelBtnClass =
   "inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 disabled:cursor-not-allowed disabled:opacity-60";
@@ -58,6 +60,18 @@ function upcomingStatusLabel(status: string): string {
 }
 
 type ReservationsTab = "upcoming" | "history";
+
+function reservationCardToneClass(tab: ReservationsTab, reservation: MemberReservationItem): string {
+  if (tab === "history" && reservation.status === "ATTENDED") return "border-sky-200 bg-sky-50";
+  if (tab === "history" && reservation.status === "CANCELLED") return "border-pink-200 bg-pink-50";
+  return memberReservationCourseToneClass(reservation.planning.courseSlug);
+}
+
+function reservationBadgeToneClass(tab: ReservationsTab, status: string): string {
+  if (tab === "history" && status === "ATTENDED") return "border-sky-200 bg-sky-100 text-sky-900";
+  if (tab === "history" && status === "CANCELLED") return "border-pink-200 bg-pink-100 text-pink-900";
+  return reservationStatusBadgeClass(status);
+}
 
 function cancellationRefundLabel(r: MemberReservationItem) {
   if (r.status !== "CANCELLED") return null;
@@ -154,6 +168,12 @@ export function MemberMyReservations({ limit = 3 }: { limit?: number }) {
             if (next === "upcoming" || next === "history") setTab(next);
           }}
           tabs={["upcoming", "history"]}
+          tabToneClasses={{
+            upcoming: {
+              active: "border-green-200 bg-green-50 text-green-900 shadow-sm",
+              idle: "text-green-900/80 hover:bg-green-50/70 hover:text-green-950",
+            },
+          }}
           counts={{ upcoming: upcomingItems.length, history: historyCounts.total }}
           historyCourseBreakdown={historyCounts.byCourse}
         />
@@ -174,11 +194,19 @@ export function MemberMyReservations({ limit = 3 }: { limit?: number }) {
       ) : (
         <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {listForTab.map((r) => (
-            <article key={r.id} className="rounded-xl border border-brand-medium/20 bg-zinc-50/40 p-4">
+            <article
+              key={r.id}
+              className={`rounded-xl border p-4 ${reservationCardToneClass(tab, r)}`}
+            >
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <p className="text-base font-semibold text-brand-dark sm:text-lg lg:text-xl">{r.planning.courseLabel}</p>
-                {tab === "upcoming" ? (
-                  <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${reservationBadgeToneClass(tab, r.status)}`}
+                  >
+                    {tab === "upcoming" ? upcomingStatusLabel(r.status) : historyStatusLabels[r.status] ?? r.status}
+                  </span>
+                  {tab === "upcoming" ? (
                     <button
                       type="button"
                       className={cancelBtnClass}
@@ -202,51 +230,51 @@ export function MemberMyReservations({ limit = 3 }: { limit?: number }) {
                         <path d="M14 11v6" />
                       </svg>
                     </button>
-                  </div>
-                ) : null}
-              </div>
-              <div className="mt-3 flex items-center gap-2">
-                <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-brand-medium/20 bg-white">
-                  {r.planning.coachImageUrl ? (
-                    <img src={r.planning.coachImageUrl} alt="Coach" className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-[10px] font-semibold text-brand-dark/50">
-                      —
-                    </div>
-                  )}
+                  ) : null}
                 </div>
-                <p className="text-xs text-brand-dark/85 sm:text-sm lg:text-base">
-                  <span className="font-semibold">{r.planning.coachName ?? "—"}</span>
+              </div>
+              <div className="mt-2 space-y-1.5">
+                {r.planning.coachImageUrl ? (
+                  <div className="flex items-center gap-2">
+                    <div className="h-8 w-8 shrink-0 overflow-hidden rounded-full border border-brand-medium/20 bg-white">
+                      <img
+                        src={r.planning.coachImageUrl}
+                        alt={`Photo de ${r.planning.coachName ?? "la coach"}`}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <p className="text-xs text-brand-dark/85 sm:text-sm lg:text-base">
+                      <span className="font-semibold">{r.planning.coachName ?? "—"}</span>
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-xs text-brand-dark/85 sm:text-sm lg:text-base">
+                    Coach : <span className="font-semibold">{r.planning.coachName ?? "—"}</span>
+                  </p>
+                )}
+                <p className="text-xs font-medium text-brand-dark/85 sm:text-sm lg:text-base">
+                  Date du cours : {formatCourseDateWithWeekday(r.sessionDate)}
+                </p>
+                {r.debitedPackName ? (
+                  <p className="text-[11px] text-brand-dark/70 sm:text-xs lg:text-sm">
+                    <span className="font-semibold">Pack utilisé :</span> {r.debitedPackName}
+                  </p>
+                ) : null}
+                {tab === "history" && r.status === "CANCELLED" ? (
+                  <p className="text-[11px] text-brand-dark/70 sm:text-xs lg:text-sm">
+                    <span className="font-semibold">Info pack:</span> {cancellationRefundLabel(r)}
+                  </p>
+                ) : null}
+                <p className="text-xs text-brand-dark/80 sm:text-sm lg:text-base">
+                  Heure du cours : {r.planning.startTime} - {r.planning.endTime}
+                </p>
+                <p className="text-[11px] text-brand-dark/70 sm:text-xs lg:text-sm">
+                  Niveau : <span className="font-semibold">{planningLevelLabelFr(r.planning.level)}</span>
+                </p>
+                <p className="text-[11px] text-brand-dark/70 sm:text-xs lg:text-sm">
+                  Date de réservation : <span className="font-semibold">{formatReservationPassedAt(r.reservedAt)}</span>
                 </p>
               </div>
-              <p className="mt-2 text-xs font-medium text-brand-dark/85 sm:text-sm lg:text-base">
-                Date du cours : {formatCourseDateWithWeekday(r.sessionDate)}
-              </p>
-              <p className="mt-1 text-xs text-brand-dark/85 sm:text-sm lg:text-base">
-                Statut de réservation :{" "}
-                <span className="font-semibold text-brand-dark">
-                  {tab === "upcoming" ? upcomingStatusLabel(r.status) : historyStatusLabels[r.status] ?? r.status}
-                </span>
-              </p>
-              {r.debitedPackName ? (
-                <p className="mt-1 text-[11px] text-brand-dark/70 sm:text-xs lg:text-sm">
-                  <span className="font-semibold">Pack utilisé :</span> {r.debitedPackName}
-                </p>
-              ) : null}
-              {tab === "history" && r.status === "CANCELLED" ? (
-                <p className="mt-1 text-[11px] text-brand-dark/70 sm:text-xs lg:text-sm">
-                  <span className="font-semibold">Info pack:</span> {cancellationRefundLabel(r)}
-                </p>
-              ) : null}
-              <p className="mt-1 text-xs text-brand-dark/80 sm:text-sm lg:text-base">
-                Heure du cours : {r.planning.startTime} - {r.planning.endTime}
-              </p>
-              <p className="mt-1 text-[11px] text-brand-dark/70 sm:text-xs lg:text-sm">
-                Niveau : <span className="font-semibold">{planningLevelLabelFr(r.planning.level)}</span>
-              </p>
-              <p className="mt-1 text-[11px] text-brand-dark/70 sm:text-xs lg:text-sm">
-                Date de réservation : <span className="font-semibold">{formatReservationPassedAt(r.reservedAt)}</span>
-              </p>
             </article>
           ))}
         </div>
