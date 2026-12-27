@@ -14,7 +14,11 @@ import { useMemberBookingStore } from "@/store/member/member-booking-store";
 import type { MemberReservationItem } from "@/types/member/booking";
 import { ReservationSegmentedTabs } from "@/components/dashboard/reservations/reservation-segmented-tabs";
 import { reservationStatusBadgeClass } from "@/components/dashboard/reservations/reservation-status-styles";
-import { buildReservationHistoryCounts } from "@/lib/reservation-history-counts";
+import {
+  buildReservationHistoryCounts,
+  buildReservationHistoryPackCounts,
+  formatHistoryPackBreakdown,
+} from "@/lib/reservation-history-counts";
 import {
   classifyPrimaryPackKind,
   MEMBER_PRIMARY_PACK_KIND_LABELS,
@@ -190,6 +194,12 @@ export function MemberMyReservations({ limit = 3 }: { limit?: number }) {
     () => buildReservationHistoryCounts(reservationHistory),
     [reservationHistory],
   );
+  const historyPackCounts = useMemo(
+    () => buildReservationHistoryPackCounts(reservationHistory, ownedPacks?.map((pack) => pack.packName) ?? []),
+    [ownedPacks, reservationHistory],
+  );
+  const historyPackBreakdown =
+    historyPackCounts.length >= 2 ? formatHistoryPackBreakdown(historyPackCounts) : undefined;
   const emptyMessage =
     tab === "upcoming"
       ? "Aucune réservation à venir."
@@ -214,10 +224,10 @@ export function MemberMyReservations({ limit = 3 }: { limit?: number }) {
           value={tab}
           onChange={setTab}
           tabs={["upcoming", "history", "packs"]}
+          tabLabels={{ packs: "Pack" }}
           tabLabelLines={{
             upcoming: ["Prochaines", "séances"],
             history: ["Historique", "séances"],
-            packs: ["Historique", "packs"],
           }}
           tabToneClasses={{
             upcoming: memberReservationTabTone,
@@ -229,7 +239,7 @@ export function MemberMyReservations({ limit = 3 }: { limit?: number }) {
             history: historyCounts.total,
             ...(ownedPacks ? { packs: ownedPacks.length } : {}),
           }}
-          historyCourseBreakdown={historyCounts.byCourse}
+          historyBreakdownText={historyPackBreakdown}
         />
       ) : null}
 

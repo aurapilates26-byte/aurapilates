@@ -20,12 +20,16 @@ type ReservationSegmentedTabsProps = {
   className?: string;
   /** Onglets affichés (défaut : prochaines / historique / packs). */
   tabs?: readonly ReservationsListTab[];
+  /** Libellé personnalisé pour un usage spécifique (les autres usages gardent les valeurs par défaut). */
+  tabLabels?: Partial<Record<ReservationsListTab, string>>;
   /** Nombre de séances / packs par onglet (affiché à côté du libellé). */
   counts?: Partial<Record<ReservationsListTab, number>>;
   /** Libellés empilés sur deux lignes pour les interfaces compactes. */
   tabLabelLines?: Partial<Record<ReservationsListTab, readonly [string, string]>>;
   /** Détail par cours pour l'onglet Historique (pack Reformer + Mat, etc.). */
   historyCourseBreakdown?: ReservationHistoryCourseCount[];
+  /** Détail personnalisé sous l'onglet Historique. */
+  historyBreakdownText?: string;
   /** Couleurs spécifiques aux onglets, sans changer le style des autres usages. */
   tabToneClasses?: Partial<
     Record<ReservationsListTab, { active: string; idle: string; selectedCount?: string }>
@@ -94,6 +98,7 @@ function TabLabelContent({
   labelLines,
   selectedCountClassName,
   historyCourseBreakdown,
+  historyBreakdownText,
 }: {
   tab: ReservationsListTab;
   label: string;
@@ -102,6 +107,7 @@ function TabLabelContent({
   labelLines?: readonly [string, string];
   selectedCountClassName?: string;
   historyCourseBreakdown?: ReservationHistoryCourseCount[];
+  historyBreakdownText?: string;
 }) {
   const countBadge =
     typeof count === "number" ? (
@@ -111,8 +117,12 @@ function TabLabelContent({
         selectedClassName={selectedCountClassName}
       />
     ) : null;
-  const showBreakdown =
-    tab === "history" && historyCourseBreakdown != null && historyCourseBreakdown.length >= 2;
+  const breakdownText =
+    historyBreakdownText ??
+    (historyCourseBreakdown && historyCourseBreakdown.length >= 2
+      ? formatHistoryCourseBreakdown(historyCourseBreakdown)
+      : "");
+  const showBreakdown = tab === "history" && Boolean(breakdownText);
   const labelContent = labelLines ? (
     <StackedTabLabel lines={labelLines} countBadge={countBadge} />
   ) : (
@@ -123,7 +133,6 @@ function TabLabelContent({
   );
 
   if (showBreakdown) {
-    const breakdownText = formatHistoryCourseBreakdown(historyCourseBreakdown);
     return (
       <span className={`flex w-full flex-col items-center gap-0.5 ${labelLines ? "text-center" : ""}`}>
         {labelContent}
@@ -148,8 +157,10 @@ export function ReservationSegmentedTabs({
   className = "",
   tabs = DEFAULT_TAB_ORDER,
   counts,
+  tabLabels,
   tabLabelLines,
   historyCourseBreakdown,
+  historyBreakdownText,
   tabToneClasses,
 }: ReservationSegmentedTabsProps) {
   return (
@@ -161,12 +172,19 @@ export function ReservationSegmentedTabs({
       {tabs.map((tab) => {
         const isSelected = value === tab;
         const tabTone = tabToneClasses?.[tab];
-        const label = RESERVATION_TAB_LABELS[tab];
+        const label = tabLabels?.[tab] ?? RESERVATION_TAB_LABELS[tab];
         const labelLines = tabLabelLines?.[tab];
         const count = counts?.[tab];
         const breakdown = tab === "history" ? historyCourseBreakdown : undefined;
+        const breakdownText =
+          tab === "history"
+            ? historyBreakdownText ??
+              (breakdown && breakdown.length >= 2
+                ? formatHistoryCourseBreakdown(breakdown)
+                : "")
+            : "";
         const breakdownSuffix =
-          breakdown && breakdown.length >= 2 ? ` — ${formatHistoryCourseBreakdown(breakdown)}` : "";
+          breakdownText ? ` — ${breakdownText}` : "";
         const unit = tab === "packs" ? "pack" : "séance";
         const tabAriaLabel =
           typeof count === "number"
@@ -184,6 +202,7 @@ export function ReservationSegmentedTabs({
             labelLines={labelLines}
             selectedCountClassName={isSelected ? tabTone?.selectedCount : undefined}
             historyCourseBreakdown={breakdown}
+            historyBreakdownText={historyBreakdownText}
           />
         );
 
