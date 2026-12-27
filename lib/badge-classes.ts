@@ -9,7 +9,7 @@ export const planningSessionGridPillLayout =
 
 /** Même silhouette que « Niveau » et « Durée » sur les cartes planning (hauteur / padding / typo). */
 export const planningSessionPillLayout =
-  "inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold leading-none sm:text-xs";
+  "inline-flex min-h-7 shrink-0 items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold leading-none sm:gap-1.5 sm:px-3 sm:text-sm lg:min-h-8 lg:px-3.5 lg:text-base";
 
 export const badgeClasses = {
   /** Places, capacité, durée (cartes planning) */

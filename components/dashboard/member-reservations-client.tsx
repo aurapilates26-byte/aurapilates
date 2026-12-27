@@ -35,8 +35,6 @@ const actionBtnPrimaryClass =
   `${actionBtnSizeClass} border border-brand-dark/30 bg-brand-dark text-white transition hover:bg-brand-dark/90 disabled:cursor-not-allowed disabled:opacity-60`;
 const actionBtnNeutralClass =
   `${actionBtnSizeClass} border border-brand-medium/40 bg-brand-light/50 text-brand-dark transition hover:bg-brand-light/60 disabled:cursor-not-allowed disabled:opacity-60`;
-const actionBtnPackBlockedClass =
-  `${actionBtnSizeClass} border border-orange-200 bg-orange-50 text-orange-900 transition hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-70`;
 
 function dayLabelFromYmd(ymd: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd);
@@ -58,6 +56,20 @@ function formatDateFrFromYmd(ymd: string): string {
 function formatRange(range: { from: string; to: string } | null): string {
   if (!range) return "—";
   return `${formatDateFrFromYmd(range.from)} au ${formatDateFrFromYmd(range.to)}`;
+}
+
+function dateLabelForWeekday(range: { from: string; to: string } | null, weekday: number): string {
+  if (!range) return "—";
+  const fromMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(range.from);
+  const toMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(range.to);
+  if (!fromMatch || !toMatch) return "—";
+
+  const date = new Date(Number(fromMatch[1]), Number(fromMatch[2]) - 1, Number(fromMatch[3]));
+  const end = new Date(Number(toMatch[1]), Number(toMatch[2]) - 1, Number(toMatch[3]));
+  date.setDate(date.getDate() + ((weekday - date.getDay() + 7) % 7));
+  if (date > end) return "—";
+
+  return date.toLocaleDateString("fr-FR", { day: "2-digit", month: "short" }).replace(/\.$/, "");
 }
 
 function planningWindowLabel(window: MemberPlanningWindow): string {
@@ -155,15 +167,6 @@ export function MemberReservationsClient({ embedded = false }: { embedded?: bool
     if (dc !== 0) return dc;
     return a.startTime.localeCompare(b.startTime);
   });
-  const daysWithOccurrences = useMemo(() => {
-    const s = new Set<number>();
-    for (const o of nextOccurrences) {
-      const wd = weekdayFromYmd(o.sessionDate);
-      if (wd != null) s.add(wd);
-    }
-    return s;
-  }, [nextOccurrences]);
-
   const visible = nextOccurrences.filter((o) => {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(o.sessionDate);
     if (!m) return false;
@@ -330,25 +333,24 @@ export function MemberReservationsClient({ embedded = false }: { embedded?: bool
         />
       ) : null}
 
-      <section className={`${embedded ? "mt-6" : ""} rounded-2xl border border-brand-medium/20 bg-white p-4 shadow-sm sm:p-6`}>
-        <div className="flex flex-col gap-1">
-          <h2 className="text-base font-semibold text-brand-dark sm:text-lg lg:text-xl">Planning</h2>
-          <p className="text-[11px] text-brand-dark/70 sm:text-xs lg:text-sm">
-            Période de réservation : <span className="font-semibold">{formatRange(planningRange)}</span>
-          </p>
-          <p className="text-[11px] text-brand-dark/70 sm:text-xs lg:text-sm">
-            Période configurée par le studio : <span className="font-semibold">{planningWindowLabel(planningWindow)}</span>
-          </p>
+      <section className={`${embedded ? "mt-6" : ""} rounded-2xl border border-brand-medium/20 p-4 sm:p-6`}>
+        <h2 className="sr-only">Planning des réservations</h2>
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2.5">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-sky-800 sm:text-[11px]">
+              Période de réservation
+            </p>
+            <p className="mt-1 text-sm font-bold leading-snug text-sky-900 sm:text-base">
+              {formatRange(planningRange)}
+            </p>
+          </div>
+          <span className="shrink-0 rounded-full border border-sky-300 bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-900">
+            {planningWindowLabel(planningWindow)}
+          </span>
         </div>
 
         {!loading ? (
-          <div
-            className={`mt-3 rounded-xl border px-3 py-2 text-[11px] sm:text-xs lg:text-sm ${
-              reservationDeskOpen
-                ? "border-brand-medium/20 bg-brand-light/30 text-brand-dark/80"
-                : "border-amber-200 bg-amber-50 text-amber-900"
-            }`}
-          >
+          <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900 sm:text-xs lg:text-sm">
             <p>
               <span className="font-semibold">Horaires de réservation :</span> {reservationHoursNotice}
             </p>
@@ -369,43 +371,39 @@ export function MemberReservationsClient({ embedded = false }: { embedded?: bool
               aria-label="Jours de la semaine, défilement horizontal"
             >
               <div className="flex w-max flex-nowrap items-center gap-2 pr-1">
-              {orderedDays.map((d) => (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => {
-                    setSelectedDay(d);
-                  }}
-                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition sm:px-3 sm:py-1 sm:text-xs lg:text-sm ${
-                    selectedDay === d
-                      ? "border-brand-dark/30 bg-brand-dark text-white"
-                      : d === todayDay
-                        ? "border-brand-medium/40 bg-brand-light/50 text-brand-dark"
-                        : "border-brand-medium/25 bg-white text-brand-dark/75 hover:bg-zinc-50"
-                  }`}
-                >
-                  <span>{dayLabels[d]?.toUpperCase()}</span>
-                  {daysWithOccurrences.has(d) ? (
-                    <span
-                      className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-bold leading-none ${
-                        selectedDay === d ? "bg-white/20 text-white" : "bg-brand-medium/15 text-brand-dark/70"
+                {orderedDays.map((d) => {
+                  const dateLabel = dateLabelForWeekday(planningRange, d);
+                  const hasReservation = daysWithMyReservations.has(d);
+
+                  return (
+                    <button
+                      key={d}
+                      type="button"
+                      onClick={() => {
+                        setSelectedDay(d);
+                      }}
+                      aria-label={`${dayLabels[d]} ${dateLabel}${hasReservation ? ", réservation existante" : ""}`}
+                      className={`relative inline-flex min-w-[76px] shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border px-3 py-1.5 text-[10px] font-semibold transition sm:min-w-[88px] sm:px-3.5 sm:py-2 sm:text-xs ${
+                        selectedDay === d
+                          ? "border-brand-dark/30 bg-brand-dark text-white shadow-sm"
+                          : d === todayDay
+                            ? "border-brand-medium/40 bg-brand-light/50 text-brand-dark"
+                            : "border-brand-medium/25 bg-white text-brand-dark/75 hover:bg-zinc-50"
                       }`}
-                      title="Séances planifiées ce jour"
                     >
-                      {nextOccurrences.filter((o) => weekdayFromYmd(o.sessionDate) === d).length}
-                    </span>
-                  ) : null}
-                  {daysWithMyReservations.has(d) ? (
-                    <span
-                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                        selectedDay === d ? "bg-white" : "bg-brand-dark"
-                      }`}
-                      title="Vous avez une réservation ce jour-là"
-                      aria-hidden
-                    />
-                  ) : null}
-                </button>
-              ))}
+                      <span className="uppercase tracking-[0.08em]">{dayLabels[d]?.toUpperCase()}</span>
+                      <span className="text-[11px] font-bold leading-tight sm:text-xs">{dateLabel}</span>
+                      {hasReservation ? (
+                        <span
+                          className={`absolute right-2 top-1.5 h-1.5 w-1.5 rounded-full ${
+                            selectedDay === d ? "bg-white" : "bg-brand-dark"
+                          }`}
+                          aria-hidden
+                        />
+                      ) : null}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
@@ -439,6 +437,11 @@ export function MemberReservationsClient({ embedded = false }: { embedded?: bool
                   const full = !isPast && !o.myReservation && !canBookMain && !canWait;
                   const enrolled = Boolean(o.myReservation);
                   const enrolledLabel = o.myReservation?.status === "WAITLIST" ? "En attente" : "Déjà inscrite";
+                  const reservedSpots = o.capacity - o.spotsRemaining;
+                  const availabilityLabel =
+                    o.spotsRemaining === 0
+                      ? `Complet : ${reservedSpots}/${o.capacity}`
+                      : `Occupées : ${reservedSpots}/${o.capacity}`;
 
                   const onAlreadyEnrolled = () => {
                     toast({
@@ -468,15 +471,11 @@ export function MemberReservationsClient({ embedded = false }: { embedded?: bool
                             {o.courseLabel}
                           </p>
                           <div className="mt-1 flex items-center gap-2">
-                            <div className="h-7 w-7 shrink-0 overflow-hidden rounded-full border border-brand-medium/20 bg-white">
-                              {o.coachImageUrl ? (
+                            {o.coachImageUrl ? (
+                              <div className="h-7 w-7 shrink-0 overflow-hidden rounded-full border border-brand-medium/20 bg-white">
                                 <img src={o.coachImageUrl} alt="Coach" className="h-full w-full object-cover" />
-                              ) : (
-                                <div className="flex h-full w-full items-center justify-center text-[10px] font-semibold text-brand-dark/50">
-                                  —
-                                </div>
-                              )}
-                            </div>
+                              </div>
+                            ) : null}
                             <p className="text-xs text-brand-dark/80 break-words sm:text-sm lg:text-base">
                               Coach : <span className="font-semibold">{o.coachName ?? "—"}</span>
                             </p>
@@ -484,11 +483,6 @@ export function MemberReservationsClient({ embedded = false }: { embedded?: bool
                           <p className="mt-1 text-xs text-brand-dark/75 sm:text-sm lg:text-base">
                             {o.startTime} - {o.endTime}
                           </p>
-                          {categoryBlocked && !enrolled ? (
-                            <p className="mt-2">
-                              <span className={badgeClasses.packIncompatible}>Non inclus dans votre pack</span>
-                            </p>
-                          ) : null}
                         </div>
 
                         <div className="flex items-center justify-end gap-1.5 shrink-0">
@@ -504,6 +498,8 @@ export function MemberReservationsClient({ embedded = false }: { embedded?: bool
                             >
                               {enrolledLabel}
                             </button>
+                          ) : categoryBlocked ? (
+                            <span className={badgeClasses.packIncompatible}>Cours hors pack</span>
                           ) : !reservationDeskOpen && !isPast && !enrolled ? (
                             <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 sm:px-3 sm:py-1 sm:text-xs">
                               Fermé
@@ -511,28 +507,21 @@ export function MemberReservationsClient({ embedded = false }: { embedded?: bool
                           ) : canBookMain ? (
                             <button
                               type="button"
-                              className={categoryBlocked ? actionBtnPackBlockedClass : actionBtnPrimaryClass}
-                              disabled={categoryBlocked || actionKey === `${rowKey}-main`}
+                              className={actionBtnPrimaryClass}
+                              disabled={actionKey === `${rowKey}-main`}
                               onClick={() =>
-                                categoryBlocked
-                                  ? toast({
-                                      variant: "warning",
-                                      title: "Pack incompatible",
-                                      description:
-                                        "Aucune séance disponible sur vos packs pour ce type de cours.",
-                                    })
-                                  : void openReservationConfirmation(
-                                      {
-                                        planningId: o.planningId,
-                                        courseLabel: o.courseLabel,
-                                        courseSlug: o.courseSlug,
-                                        coachName: o.coachName,
-                                        sessionDate: o.sessionDate,
-                                        startTime: o.startTime,
-                                        endTime: o.endTime,
-                                      },
-                                      "main",
-                                    )
+                                void openReservationConfirmation(
+                                  {
+                                    planningId: o.planningId,
+                                    courseLabel: o.courseLabel,
+                                    courseSlug: o.courseSlug,
+                                    coachName: o.coachName,
+                                    sessionDate: o.sessionDate,
+                                    startTime: o.startTime,
+                                    endTime: o.endTime,
+                                  },
+                                  "main",
+                                )
                               }
                             >
                               Réserver
@@ -540,28 +529,21 @@ export function MemberReservationsClient({ embedded = false }: { embedded?: bool
                           ) : canWait ? (
                             <button
                               type="button"
-                              className={categoryBlocked ? actionBtnPackBlockedClass : actionBtnNeutralClass}
-                              disabled={categoryBlocked || actionKey === `${rowKey}-wait`}
+                              className={actionBtnNeutralClass}
+                              disabled={actionKey === `${rowKey}-wait`}
                               onClick={() =>
-                                categoryBlocked
-                                  ? toast({
-                                      variant: "warning",
-                                      title: "Pack incompatible",
-                                      description:
-                                        "Aucune séance disponible sur vos packs pour ce type de cours.",
-                                    })
-                                  : void openReservationConfirmation(
-                                      {
-                                        planningId: o.planningId,
-                                        courseLabel: o.courseLabel,
-                                        courseSlug: o.courseSlug,
-                                        coachName: o.coachName,
-                                        sessionDate: o.sessionDate,
-                                        startTime: o.startTime,
-                                        endTime: o.endTime,
-                                      },
-                                      "wait",
-                                    )
+                                void openReservationConfirmation(
+                                  {
+                                    planningId: o.planningId,
+                                    courseLabel: o.courseLabel,
+                                    courseSlug: o.courseSlug,
+                                    coachName: o.coachName,
+                                    sessionDate: o.sessionDate,
+                                    startTime: o.startTime,
+                                    endTime: o.endTime,
+                                  },
+                                  "wait",
+                                )
                               }
                             >
                               Liste d&apos;attente
@@ -587,7 +569,7 @@ export function MemberReservationsClient({ embedded = false }: { embedded?: bool
                         {!categoryBlocked || enrolled ? (
                           <>
                             <span className={badgeClasses.availability}>
-                              {o.spotsRemaining} places disponibles / {o.capacity}
+                              {availabilityLabel}
                             </span>
                             <span className={badgeClasses.waitlist}>
                               Attente :{" "}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/ui";
 import { useToast } from "@/components/ui/toast-provider";
@@ -14,10 +15,23 @@ import type { MemberReservationItem } from "@/types/member/booking";
 import { ReservationSegmentedTabs } from "@/components/dashboard/reservations/reservation-segmented-tabs";
 import { reservationStatusBadgeClass } from "@/components/dashboard/reservations/reservation-status-styles";
 import { buildReservationHistoryCounts } from "@/lib/reservation-history-counts";
+import {
+  classifyPrimaryPackKind,
+  MEMBER_PRIMARY_PACK_KIND_LABELS,
+  memberPrimaryPackBadgeClass,
+} from "@/lib/member-primary-pack-state";
+import { packCategoryMenuLabel } from "@/lib/pack-categories";
+import { packPaymentMethodLabel } from "@/lib/pack-payment-method";
 import { memberReservationCourseToneClass } from "@/lib/planning-course-card-tone";
+import type { ReservationsListTab } from "@/lib/reservation-display";
 
 const cancelBtnClass =
   "inline-flex h-8 w-8 items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-200 disabled:cursor-not-allowed disabled:opacity-60";
+const memberReservationTabTone = {
+  active: "border-green-200 bg-green-50 text-green-900 shadow-sm",
+  idle: "text-brand-dark/70 hover:bg-white/60 hover:text-brand-dark",
+  selectedCount: "bg-green-200 text-green-900",
+};
 
 const historyStatusLabels: Record<string, string> = {
   BOOKED: "Confirmée",
@@ -59,7 +73,30 @@ function upcomingStatusLabel(status: string): string {
   return status === "WAITLIST" ? "En attente" : "Confirmée";
 }
 
-type ReservationsTab = "upcoming" | "history";
+type ReservationsTab = ReservationsListTab;
+
+function formatPackDate(value: string | null): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("fr-FR");
+}
+
+function formatPackDuration(value: string | null): string {
+  if (!value) return "—";
+  const days = Number(value);
+  if (!Number.isFinite(days)) return value;
+  return days === 1 ? "1 jour" : `${days} jours`;
+}
+
+function PackInfoField({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="rounded-lg border border-brand-medium/15 bg-zinc-50/70 px-3 py-2 text-center">
+      <p className="text-[10px] font-semibold uppercase tracking-wide text-brand-dark/50">{label}</p>
+      <p className="mt-1 break-words text-sm font-medium text-brand-dark">{value}</p>
+    </div>
+  );
+}
 
 function reservationCardToneClass(tab: ReservationsTab, reservation: MemberReservationItem): string {
   if (tab === "history" && reservation.status === "ATTENDED") return "border-sky-200 bg-sky-50";
@@ -83,6 +120,8 @@ export function MemberMyReservations({ limit = 3 }: { limit?: number }) {
   const { toast } = useToast();
   const myReservations = useMemberBookingStore((s) => s.myReservations);
   const reservationHistory = useMemberBookingStore((s) => s.reservationHistory);
+  const ownedPacks = useMemberBookingStore((s) => s.ownedPacks);
+  const ownedPacksError = useMemberBookingStore((s) => s.ownedPacksError);
   const bookingRules = useMemberBookingStore((s) => s.bookingRules);
   const loadAll = useMemberBookingStore((s) => s.loadAll);
 
@@ -152,29 +191,44 @@ export function MemberMyReservations({ limit = 3 }: { limit?: number }) {
     [reservationHistory],
   );
   const emptyMessage =
-    tab === "upcoming" ? "Aucune réservation à venir." : "Aucune réservation dans l'historique.";
+    tab === "upcoming"
+      ? "Aucune réservation à venir."
+      : tab === "history"
+        ? "Aucune réservation dans l'historique."
+        : "Aucun pack enregistré.";
 
   return (
-    <section className="mt-6 rounded-2xl border border-brand-medium/20 bg-white p-4 shadow-sm sm:p-6">
+    <section className="mt-6 rounded-2xl border border-brand-medium/20 p-4 sm:p-6">
       <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-        <h2 className="text-base font-semibold text-brand-dark sm:text-lg lg:text-xl">Mes réservations</h2>
+        <div>
+          <h2 className="text-base font-semibold text-brand-dark sm:text-lg lg:text-xl">Mes mouvements</h2>
+          <p className="mt-0.5 text-xs text-brand-dark/60 sm:text-sm">
+            Prochaines séances, historique et achats de packs.
+          </p>
+        </div>
       </div>
 
       {!loading ? (
         <ReservationSegmentedTabs
           className="mt-3 sm:mt-4"
           value={tab}
-          onChange={(next) => {
-            if (next === "upcoming" || next === "history") setTab(next);
+          onChange={setTab}
+          tabs={["upcoming", "history", "packs"]}
+          tabLabelLines={{
+            upcoming: ["Prochaines", "séances"],
+            history: ["Historique", "séances"],
+            packs: ["Historique", "packs"],
           }}
-          tabs={["upcoming", "history"]}
           tabToneClasses={{
-            upcoming: {
-              active: "border-green-200 bg-green-50 text-green-900 shadow-sm",
-              idle: "text-green-900/80 hover:bg-green-50/70 hover:text-green-950",
-            },
+            upcoming: memberReservationTabTone,
+            history: memberReservationTabTone,
+            packs: memberReservationTabTone,
           }}
-          counts={{ upcoming: upcomingItems.length, history: historyCounts.total }}
+          counts={{
+            upcoming: upcomingItems.length,
+            history: historyCounts.total,
+            ...(ownedPacks ? { packs: ownedPacks.length } : {}),
+          }}
           historyCourseBreakdown={historyCounts.byCourse}
         />
       ) : null}
@@ -189,6 +243,110 @@ export function MemberMyReservations({ limit = 3 }: { limit?: number }) {
 
       {loading ? (
         <p className="mt-4 text-sm text-brand-dark/65">Chargement...</p>
+      ) : tab === "packs" ? (
+        ownedPacks === null ? (
+          <p className={`mt-4 text-sm ${ownedPacksError ? "text-red-700" : "text-brand-dark/60"}`}>
+            {ownedPacksError ?? "Chargement des packs..."}
+          </p>
+        ) : ownedPacks.length === 0 ? (
+          <p className={`mt-4 text-sm ${ownedPacksError ? "text-red-700" : "text-brand-dark/65"}`}>
+            {ownedPacksError ?? emptyMessage}
+          </p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {ownedPacksError ? (
+              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                Mise à jour des packs impossible : {ownedPacksError}
+              </p>
+            ) : null}
+            <ul className="space-y-3">
+              {ownedPacks.map((pack) => {
+                const packKind = classifyPrimaryPackKind({
+                  hasPack: true,
+                  packStartedAt: pack.packStartedAt ? new Date(pack.packStartedAt) : null,
+                  packExpiresAt: pack.packExpiresAt ? new Date(pack.packExpiresAt) : null,
+                  prolongedAt: pack.prolongedAt ? new Date(pack.prolongedAt) : null,
+                  consumedSessions: pack.consumedSessions,
+                  totalSessions: pack.totalSessions,
+                  remainingSessions: pack.remainingSessions,
+                });
+                const totalSessions =
+                  pack.totalSessions ??
+                  (pack.courseQuotas.length > 0
+                    ? pack.courseQuotas.reduce((total, quota) => total + quota.sessionCount, 0)
+                    : pack.sessionCount);
+                const expiration =
+                  pack.packExpiresAt
+                    ? formatPackDate(pack.packExpiresAt)
+                    : !pack.packStartedAt && pack.durationDays
+                      ? "Après la 1ʳᵉ réservation"
+                      : "—";
+                const fields = [
+                  { label: "Catégorie", value: packCategoryMenuLabel(pack.category) },
+                  {
+                    label: pack.isRenewal ? "Date d'achat" : "Date d'ajout",
+                    value: formatPackDate(pack.purchasedAt),
+                  },
+                  {
+                    label: "1ʳᵉ réservation",
+                    value: pack.packStartedAt ? formatPackDate(pack.packStartedAt) : "Pas encore démarré",
+                  },
+                  { label: "Expiration", value: expiration },
+                  { label: "Durée", value: formatPackDuration(pack.durationDays) },
+                  {
+                    label: "Séances",
+                    value: `${pack.consumedSessions}${totalSessions != null ? ` / ${totalSessions}` : ""}`,
+                  },
+                  {
+                    label: "Mode de paiement",
+                    value: packPaymentMethodLabel(pack.packPaymentMethod),
+                  },
+                  {
+                    label: "Montant payé",
+                    value: pack.totalPaidDinars > 0 ? `${pack.totalPaidDinars} DT` : "—",
+                  },
+                ];
+
+                return (
+                  <li
+                    key={pack.enrollmentId}
+                    className="rounded-xl border border-brand-medium/15 bg-white px-4 py-3 text-sm shadow-sm"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-brand-dark">{pack.packName}</p>
+                        <p className="mt-0.5 text-xs text-brand-dark/60">
+                          {pack.isRenewal ? "Renouvellement" : "Premier pack"}
+                        </p>
+                      </div>
+                      <span
+                        className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold ${memberPrimaryPackBadgeClass(packKind)}`}
+                      >
+                        {MEMBER_PRIMARY_PACK_KIND_LABELS[packKind]}
+                      </span>
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+                      {fields.map((field) => (
+                        <PackInfoField key={field.label} {...field} />
+                      ))}
+                    </div>
+                    {pack.courseQuotaRemaining.length > 0 ? (
+                      <div className="mt-2 grid grid-cols-2 gap-2">
+                        {pack.courseQuotaRemaining.map((quota) => (
+                          <PackInfoField
+                            key={quota.courseLabel}
+                            label={`${quota.courseLabel} · restantes`}
+                            value={`${quota.remaining} / ${quota.total}`}
+                          />
+                        ))}
+                      </div>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )
       ) : listForTab.length === 0 ? (
         <p className="mt-4 text-sm text-brand-dark/65">{emptyMessage}</p>
       ) : (

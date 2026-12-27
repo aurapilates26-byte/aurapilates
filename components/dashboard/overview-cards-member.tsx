@@ -35,20 +35,10 @@ export function DashboardOverviewCardsMember({ initialStats }: Props) {
   const myReservations = useMemberBookingStore((s) => s.myReservations);
 
   const memberStats = useMemo((): MemberOverviewStats => {
-    const activePrefix = initialStats.subscriptionStatusLine?.startsWith("Inactif") ? "Inactif" : "Actif";
-
     const next = myReservations[0];
     const nextFormatted = next
       ? formatNextSessionFromReservation(next.sessionDate, next.planning.startTime)
       : null;
-
-    const subscriptionStatusLine = packSummary
-      ? packSummary.mixedRemainingLine
-        ? `${activePrefix} · ${packSummary.mixedRemainingLine}`
-        : packSummary.totalSessions != null
-          ? `${activePrefix} reste ${packSummary.remainingSessions ?? 0}/${packSummary.totalSessions}`
-          : initialStats.subscriptionStatusLine
-      : initialStats.subscriptionStatusLine;
 
     return {
       ...initialStats,
@@ -56,7 +46,6 @@ export function DashboardOverviewCardsMember({ initialStats }: Props) {
       reservedWaitlist: packSummary?.reservedWaitlist ?? 0,
       nextSessionDateYmd: nextFormatted?.dateYmd ?? initialStats.nextSessionDateYmd,
       nextSessionDayAndTime: nextFormatted?.dayAndTime ?? initialStats.nextSessionDayAndTime,
-      subscriptionStatusLine,
     };
   }, [initialStats, myReservations, packSummary]);
 

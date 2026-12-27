@@ -16,6 +16,7 @@ import {
 } from "@/lib/admin/planning-staggered-publish";
 import { planningSlotOccurrenceDates } from "@/lib/planning-slot-occurrences";
 import { getMemberBookableCourseSlugs } from "@/lib/admin/member-pack-selection";
+import { PLANNING_NO_COURSE_SLUG } from "@/lib/planning-course-level";
 import { effectivePlanningCapacity } from "@/lib/planning-session-slot";
 import { prisma } from "@/lib/prisma";
 import { requireMemberSession } from "@/lib/require-member";
@@ -114,6 +115,7 @@ export async function GET(request: Request) {
   }
 
   for (const p of plannings) {
+    if (p.courseSlug === PLANNING_NO_COURSE_SLUG) continue;
     if (staggeredCtx.mode === "normal" && p.isDraft) continue;
 
     const dates = planningSlotOccurrenceDates(

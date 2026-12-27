@@ -1,12 +1,13 @@
 "use client";
 
+import type { ReactNode } from "react";
 import type { ReservationsListTab } from "@/lib/reservation-display";
 import { RESERVATION_TAB_LABELS } from "@/lib/reservation-display";
 import type { ReservationHistoryCourseCount } from "@/lib/reservation-history-counts";
 import { formatHistoryCourseBreakdown } from "@/lib/reservation-history-counts";
 
 const tabBtnBase =
-  "flex-1 rounded-lg px-2 py-2 text-center text-[11px] font-semibold transition sm:px-3 sm:text-xs md:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-medium/40";
+  "flex flex-1 items-center justify-center rounded-lg px-2 py-2 text-center text-[11px] font-semibold transition sm:px-3 sm:text-xs md:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-medium/40";
 const tabBtnActive = "border border-brand-medium/25 bg-white text-brand-dark shadow-sm";
 const tabBtnIdle = "text-brand-dark/70 hover:bg-white/60 hover:text-brand-dark";
 
@@ -21,20 +22,66 @@ type ReservationSegmentedTabsProps = {
   tabs?: readonly ReservationsListTab[];
   /** Nombre de séances / packs par onglet (affiché à côté du libellé). */
   counts?: Partial<Record<ReservationsListTab, number>>;
+  /** Libellés empilés sur deux lignes pour les interfaces compactes. */
+  tabLabelLines?: Partial<Record<ReservationsListTab, readonly [string, string]>>;
   /** Détail par cours pour l'onglet Historique (pack Reformer + Mat, etc.). */
   historyCourseBreakdown?: ReservationHistoryCourseCount[];
   /** Couleurs spécifiques aux onglets, sans changer le style des autres usages. */
-  tabToneClasses?: Partial<Record<ReservationsListTab, { active: string; idle: string }>>;
+  tabToneClasses?: Partial<
+    Record<ReservationsListTab, { active: string; idle: string; selectedCount?: string }>
+  >;
 };
 
-function TabCountBadge({ count, selected }: { count: number; selected: boolean }) {
+function TabCountBadge({
+  count,
+  selected,
+  selectedClassName,
+}: {
+  count: number;
+  selected: boolean;
+  selectedClassName?: string;
+}) {
   return (
     <span
-      className={`ml-1.5 inline-flex min-w-[1.25rem] items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
-        selected ? "bg-brand-dark/10 text-brand-dark" : "bg-brand-dark/5 text-brand-dark/65"
+      className={`ml-1.5 inline-flex min-w-[1.25rem] shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ${
+        selected
+          ? selectedClassName ?? "bg-brand-dark/10 text-brand-dark"
+          : "bg-brand-dark/5 text-brand-dark/65"
       }`}
     >
       {count}
+    </span>
+  );
+}
+
+function StackedTabLabel({
+  lines,
+  countBadge,
+}: {
+  lines: readonly [string, string];
+  countBadge: ReactNode;
+}) {
+  const countColumnClass = countBadge ? "grid-cols-[auto_1.875rem]" : "grid-cols-1";
+
+  return (
+    <span
+      className={`inline-grid shrink-0 ${countColumnClass} grid-rows-2 items-center gap-y-0.5 leading-tight lg:inline-flex lg:grid-cols-none lg:grid-rows-none lg:gap-x-1`}
+    >
+      <span className="col-start-1 row-start-1 whitespace-nowrap text-center lg:col-auto lg:row-auto">{lines[0]}</span>
+      <span className="relative col-start-1 row-start-2 whitespace-nowrap text-center lg:hidden">
+        {lines[1]}
+        {countBadge ? (
+          <span className="absolute left-full top-1/2 -translate-y-1/2">{countBadge}</span>
+        ) : null}
+      </span>
+      {countBadge ? (
+        <span className="hidden items-center whitespace-nowrap lg:inline-flex">
+          {lines[1]}
+          {countBadge}
+        </span>
+      ) : (
+        <span className="hidden whitespace-nowrap lg:inline-flex">{lines[1]}</span>
+      )}
     </span>
   );
 }
@@ -44,28 +91,44 @@ function TabLabelContent({
   label,
   count,
   isSelected,
+  labelLines,
+  selectedCountClassName,
   historyCourseBreakdown,
 }: {
   tab: ReservationsListTab;
   label: string;
   count: number | undefined;
   isSelected: boolean;
+  labelLines?: readonly [string, string];
+  selectedCountClassName?: string;
   historyCourseBreakdown?: ReservationHistoryCourseCount[];
 }) {
-  const countBadge = typeof count === "number" ? <TabCountBadge count={count} selected={isSelected} /> : null;
+  const countBadge =
+    typeof count === "number" ? (
+      <TabCountBadge
+        count={count}
+        selected={isSelected}
+        selectedClassName={selectedCountClassName}
+      />
+    ) : null;
   const showBreakdown =
     tab === "history" && historyCourseBreakdown != null && historyCourseBreakdown.length >= 2;
+  const labelContent = labelLines ? (
+    <StackedTabLabel lines={labelLines} countBadge={countBadge} />
+  ) : (
+    <span className="inline-flex items-center justify-center">
+      {label}
+      {countBadge}
+    </span>
+  );
 
   if (showBreakdown) {
     const breakdownText = formatHistoryCourseBreakdown(historyCourseBreakdown);
     return (
-      <span className="flex flex-col items-center gap-0.5">
-        <span className="inline-flex items-center justify-center">
-          {label}
-          {countBadge}
-        </span>
+      <span className={`flex w-full flex-col items-center gap-0.5 ${labelLines ? "text-center" : ""}`}>
+        {labelContent}
         <span
-          className={`text-[10px] font-medium leading-tight tabular-nums ${
+          className={`w-full text-center text-[10px] font-medium leading-tight tabular-nums ${
             isSelected ? "text-brand-dark/75" : "text-brand-dark/55"
           }`}
         >
@@ -75,12 +138,7 @@ function TabLabelContent({
     );
   }
 
-  return (
-    <span className="inline-flex items-center justify-center">
-      {label}
-      {countBadge}
-    </span>
-  );
+  return labelContent;
 }
 
 export function ReservationSegmentedTabs({
@@ -90,6 +148,7 @@ export function ReservationSegmentedTabs({
   className = "",
   tabs = DEFAULT_TAB_ORDER,
   counts,
+  tabLabelLines,
   historyCourseBreakdown,
   tabToneClasses,
 }: ReservationSegmentedTabsProps) {
@@ -103,6 +162,7 @@ export function ReservationSegmentedTabs({
         const isSelected = value === tab;
         const tabTone = tabToneClasses?.[tab];
         const label = RESERVATION_TAB_LABELS[tab];
+        const labelLines = tabLabelLines?.[tab];
         const count = counts?.[tab];
         const breakdown = tab === "history" ? historyCourseBreakdown : undefined;
         const breakdownSuffix =
@@ -110,8 +170,10 @@ export function ReservationSegmentedTabs({
         const unit = tab === "packs" ? "pack" : "séance";
         const tabAriaLabel =
           typeof count === "number"
-            ? `${label}, ${count} ${unit}${count > 1 ? "s" : ""}${breakdownSuffix}`
-            : label;
+            ? `${labelLines ? labelLines.join(" ") : label}, ${count} ${unit}${count > 1 ? "s" : ""}${breakdownSuffix}`
+            : labelLines
+              ? labelLines.join(" ")
+              : label;
 
         const labelContent = (
           <TabLabelContent
@@ -119,6 +181,8 @@ export function ReservationSegmentedTabs({
             label={label}
             count={count}
             isSelected={isSelected}
+            labelLines={labelLines}
+            selectedCountClassName={isSelected ? tabTone?.selectedCount : undefined}
             historyCourseBreakdown={breakdown}
           />
         );

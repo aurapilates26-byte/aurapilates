@@ -4,10 +4,6 @@ type DashboardOverviewCardsProps = {
     reservedWaitlist?: number;
     nextSessionDateYmd: string;
     nextSessionDayAndTime: string;
-    subscriptionPackLine: string;
-    subscriptionStatusLine: string;
-    packExpiresLabel: string;
-    packCreatedLabel: string;
   };
 };
 
@@ -20,7 +16,7 @@ type OverviewCard = {
   titleToneClass?: string;
   valueToneClass?: string;
   secondaryToneClass?: string;
-  /** "stat" = chiffre mis en avant ; "detail" = lignes texte (abonnement, dates) */
+  /** "stat" = chiffre mis en avant ; "detail" = texte informatif */
   valueStyle: "stat" | "detail";
 };
 
@@ -39,7 +35,7 @@ function placeholderValueClassName(textToneClass: string) {
   return `mt-1.5 text-base font-medium leading-none ${textToneClass} sm:mt-2 sm:text-lg lg:mt-2 lg:text-xl`;
 }
 
-/** Texte informatif (pack, dates) — taille réduite et cohérente sur tous les écrans. */
+/** Texte informatif — taille réduite et cohérente sur tous les écrans. */
 function detailValueClassName(textToneClass: string) {
   return [
     `mt-1.5 text-[10px] font-medium leading-snug ${textToneClass}`,
@@ -80,28 +76,9 @@ export function DashboardOverviewCards({ memberStats }: DashboardOverviewCardsPr
       valueToneClass: "text-green-900",
       valueStyle: "detail",
     },
-    {
-      title: "Abonnement",
-      value: memberStats?.subscriptionPackLine ?? "—",
-      valueSecondary: memberStats?.subscriptionStatusLine ?? "—",
-      toneClass: "border-sky-200 bg-sky-50",
-      titleToneClass: "text-sky-900",
-      valueToneClass: "text-sky-900",
-      valueStyle: "detail",
-    },
-    {
-      title: "Fin du pack",
-      value: memberStats?.packCreatedLabel ?? "—",
-      valueSecondary: memberStats?.packExpiresLabel ?? "—",
-      toneClass: "border-pink-200 bg-pink-50",
-      titleToneClass: "text-pink-900",
-      valueToneClass: "text-pink-900",
-      secondaryToneClass: "text-pink-900",
-      valueStyle: "detail",
-    },
   ];
 
-  const gridClass = "grid grid-cols-2 gap-3 sm:gap-4 md:gap-4 lg:grid-cols-4";
+  const gridClass = "grid grid-cols-2 gap-3 sm:gap-4";
 
   return (
     <div className={gridClass}>

@@ -21,7 +21,11 @@ export function PlanningLevelPill({
       className={`${planningSessionPillLayout} ${levelToneClass}`}
       aria-label={showNiveauPrefix ? undefined : `Niveau ${levelLabel}`}
     >
-      <svg viewBox="0 0 24 24" className="h-3.5 w-3.5 shrink-0 fill-current" aria-hidden="true">
+      <svg
+        viewBox="0 0 24 24"
+        className="h-3 w-3 shrink-0 fill-current sm:h-3.5 sm:w-3.5 lg:h-4 lg:w-4"
+        aria-hidden="true"
+      >
         <path d="M12 3l2.47 5 5.53.8-4 3.9.95 5.5L12 15.9 7.05 18.2 8 12.7 4 8.8 9.53 8z" />
       </svg>
       {showNiveauPrefix ? <>Niveau: {levelLabel}</> : levelLabel}

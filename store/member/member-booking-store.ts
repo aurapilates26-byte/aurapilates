@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { MemberOwnedPackDto } from "@/lib/admin/member-owned-packs";
 import type {
   MemberBookingRules,
   MemberPackSummary,
@@ -18,10 +19,33 @@ type MemberBookingState = {
   eligibility: { mode: "mixed" | "single" | "unknown"; allowedCourseSlugs: string[] } | null;
   bookableCourseSlugs: string[];
   packSummary: MemberPackSummary | null;
+  ownedPacks: MemberOwnedPackDto[] | null;
+  ownedPacksError: string | null;
   bookingRules: MemberBookingRules | null;
   /** Charge planning + réservations + solde pack (source unique). */
   loadAll: () => Promise<void>;
 };
+
+let ownedPacksRequest: Promise<MemberOwnedPackDto[]> | null = null;
+
+function fetchOwnedPacks(): Promise<MemberOwnedPackDto[]> {
+  if (!ownedPacksRequest) {
+    ownedPacksRequest = (async () => {
+      const response = await fetch("/api/member/owned-packs", { cache: "no-store" });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(data?.error ?? "Impossible de charger vos packs.");
+      }
+
+      const data = (await response.json()) as { items?: MemberOwnedPackDto[] };
+      if (!Array.isArray(data.items)) throw new Error("Données de packs invalides.");
+      return data.items;
+    })().finally(() => {
+      ownedPacksRequest = null;
+    });
+  }
+  return ownedPacksRequest;
+}
 
 export const useMemberBookingStore = create<MemberBookingState>((set) => ({
   occurrences: [],
@@ -33,6 +57,8 @@ export const useMemberBookingStore = create<MemberBookingState>((set) => ({
   eligibility: null,
   bookableCourseSlugs: [],
   packSummary: null,
+  ownedPacks: null,
+  ownedPacksError: null,
   bookingRules: null,
   loadAll: async () => {
     const [oRes, mRes] = await Promise.all([
@@ -73,5 +99,13 @@ export const useMemberBookingStore = create<MemberBookingState>((set) => ({
       packSummary: mData.packSummary ?? null,
       bookingRules: oData.bookingRules ?? null,
     });
+    set({ ownedPacksError: null });
+    void fetchOwnedPacks()
+      .then((ownedPacks) => set({ ownedPacks, ownedPacksError: null }))
+      .catch((error: unknown) =>
+        set({
+          ownedPacksError: error instanceof Error ? error.message : "Impossible de charger vos packs.",
+        }),
+      );
   },
 }));
