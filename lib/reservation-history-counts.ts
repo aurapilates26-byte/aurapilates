@@ -13,11 +13,6 @@ export type ReservationHistoryCounts = {
   byCourse: ReservationHistoryCourseCount[];
 };
 
-export type ReservationHistoryPackCount = {
-  packName: string;
-  count: number;
-};
-
 const COURSE_TAB_SHORT_LABELS: Record<string, string> = {
   "pilates-reformer": "Reformer",
   "mat-pilates": "Mat",
@@ -42,7 +37,6 @@ function sortCourseSlugs(slugs: string[], preferredOrder?: string[]): string[] {
 type HistoryReservationRow = {
   status?: string;
   packRefundedAt?: string | null;
-  debitedPackName?: string | null;
   planning: { courseSlug?: string; courseLabel: string };
 };
 
@@ -95,35 +89,4 @@ export function buildReservationHistoryCounts(
 
 export function formatHistoryCourseBreakdown(byCourse: ReservationHistoryCourseCount[]): string {
   return byCourse.map((row) => `${row.shortLabel} ${row.count}`).join(" · ");
-}
-
-export function buildReservationHistoryPackCounts(
-  history: HistoryReservationRow[],
-  knownPackNames: string[] = [],
-): ReservationHistoryPackCount[] {
-  const countsByPack = new Map<string, number>();
-  for (const rawPackName of knownPackNames) {
-    const packName = rawPackName.trim();
-    if (packName) countsByPack.set(packName, 0);
-  }
-  for (const row of history) {
-    if (
-      !isPackSessionConsumed({
-        status: row.status ?? "",
-        packRefundedAt: row.packRefundedAt,
-      })
-    ) {
-      continue;
-    }
-    const packName = row.debitedPackName?.trim();
-    if (packName) countsByPack.set(packName, (countsByPack.get(packName) ?? 0) + 1);
-  }
-
-  return [...countsByPack]
-    .map(([packName, count]) => ({ packName, count }))
-    .sort((a, b) => a.packName.localeCompare(b.packName, "fr"));
-}
-
-export function formatHistoryPackBreakdown(byPack: ReservationHistoryPackCount[]): string {
-  return byPack.map((row) => `${row.packName} ${row.count}`).join(" · ");
 }
