@@ -353,6 +353,7 @@ export async function changeMemberPackEnrollment(input: ChangeMemberPackEnrollme
           isActive: true,
           category: true,
           sessionCount: true,
+          priceCents: true,
           courseQuotas: { select: { courseSlug: true, sessionCount: true } },
         },
       });
@@ -393,8 +394,7 @@ export async function changeMemberPackEnrollment(input: ChangeMemberPackEnrollme
       const packChanged = enrollment.packId !== newPack.id;
       const discountTouched = input.personalDiscount !== undefined;
       const willTouchPayment =
-        Boolean(enrollment.packPaymentId) &&
-        (paymentMethod !== undefined || discountTouched || packChanged);
+        paymentMethod !== undefined || discountTouched || packChanged;
       if (!packChanged && !willTouchPayment && !creditTouched) throw new Error("NO_CHANGE");
 
       const memberRow = await tx.member.findUnique({
@@ -526,6 +526,24 @@ export async function changeMemberPackEnrollment(input: ChangeMemberPackEnrollme
             where: { id: enrollment.packPaymentId },
             data: paymentUpdate,
           });
+        } else if (paymentMethod !== undefined && paymentMethod !== null) {
+          const unpaidPayment = await tx.packPayment.create({
+            data: {
+              memberId: input.memberId,
+              packId: newPack.id,
+              amountDinars: 0,
+              listPriceDinars: newPack.priceCents,
+              paidAt: enrollment.purchasedAt,
+              source: "MANUAL",
+              paymentKind: "FULL",
+              paymentMethod,
+              note: `Pack modifié : ${newPack.name}`,
+            },
+          });
+          await tx.memberPackEnrollment.update({
+            where: { id: enrollment.id },
+            data: { packPaymentId: unpaidPayment.id },
+          });
         }
 
         const member = await tx.member.findUnique({
@@ -641,51 +659,73 @@ export async function changeMemberPackEnrollment(input: ChangeMemberPackEnrollme
             packId: newPack.id,
           });
         }
-      } else if (willTouchPayment && enrollment.packPaymentId) {
-        const existingPayment = await tx.packPayment.findUnique({
-          where: { id: enrollment.packPaymentId },
-          select: {
-            id: true,
-            paymentKind: true,
-            paidAt: true,
-            note: true,
-          },
-        });
-
-        const paymentUpdate: {
-          paymentMethod?: PackPaymentMethodValue | null;
-          amountDinars?: number;
-          listPriceDinars?: number | null;
-          promotionId?: string | null;
-          personalDiscountType?: PersonalDiscountInput["type"] | null;
-          personalDiscountValue?: number | null;
-          personalDiscountDinars?: number;
-          packSaleTotalDinars?: number | null;
-        } = {
-          ...(paymentMethod !== undefined ? { paymentMethod } : {}),
-        };
-
-        if (discountTouched && existingPayment?.paymentKind === "FULL") {
-          const precomputed = await precomputePackPayment(newPack.id, existingPayment.paidAt);
-          if (precomputed) {
-            const { amountDinars, personalDiscountDinars } = resolveFinalPackPaymentAmount(
-              precomputed.resolved.amountDinars,
-              personalDiscount,
-            );
-            paymentUpdate.amountDinars = amountDinars;
-            paymentUpdate.listPriceDinars = precomputed.resolved.listPriceDinars;
-            paymentUpdate.promotionId = precomputed.resolved.promotionId;
-            paymentUpdate.personalDiscountType = personalDiscount?.type ?? null;
-            paymentUpdate.personalDiscountValue = personalDiscount?.value ?? null;
-            paymentUpdate.personalDiscountDinars = personalDiscountDinars;
-            paymentUpdate.packSaleTotalDinars = null;
+      } else if (willTouchPayment) {
+        if (!enrollment.packPaymentId) {
+          if (paymentMethod !== undefined && paymentMethod !== null) {
+            const unpaidPayment = await tx.packPayment.create({
+              data: {
+                memberId: input.memberId,
+                packId: newPack.id,
+                amountDinars: 0,
+                listPriceDinars: newPack.priceCents,
+                paidAt: enrollment.purchasedAt,
+                source: "MANUAL",
+                paymentKind: "FULL",
+                paymentMethod,
+                note: `Mode de paiement renseigné : ${newPack.name}`,
+              },
+            });
+            await tx.memberPackEnrollment.update({
+              where: { id: enrollment.id },
+              data: { packPaymentId: unpaidPayment.id },
+            });
           }
-        }
+        } else {
+          const existingPayment = await tx.packPayment.findUnique({
+            where: { id: enrollment.packPaymentId },
+            select: {
+              id: true,
+              paymentKind: true,
+              paidAt: true,
+              note: true,
+            },
+          });
 
-        await tx.packPayment.update({
-          where: { id: enrollment.packPaymentId },
-          data: paymentUpdate,
-        });
+          const paymentUpdate: {
+            paymentMethod?: PackPaymentMethodValue | null;
+            amountDinars?: number;
+            listPriceDinars?: number | null;
+            promotionId?: string | null;
+            personalDiscountType?: PersonalDiscountInput["type"] | null;
+            personalDiscountValue?: number | null;
+            personalDiscountDinars?: number;
+            packSaleTotalDinars?: number | null;
+          } = {
+            ...(paymentMethod !== undefined ? { paymentMethod } : {}),
+          };
+
+          if (discountTouched && existingPayment?.paymentKind === "FULL") {
+            const precomputed = await precomputePackPayment(newPack.id, existingPayment.paidAt);
+            if (precomputed) {
+              const { amountDinars, personalDiscountDinars } = resolveFinalPackPaymentAmount(
+                precomputed.resolved.amountDinars,
+                personalDiscount,
+              );
+              paymentUpdate.amountDinars = amountDinars;
+              paymentUpdate.listPriceDinars = precomputed.resolved.listPriceDinars;
+              paymentUpdate.promotionId = precomputed.resolved.promotionId;
+              paymentUpdate.personalDiscountType = personalDiscount?.type ?? null;
+              paymentUpdate.personalDiscountValue = personalDiscount?.value ?? null;
+              paymentUpdate.personalDiscountDinars = personalDiscountDinars;
+              paymentUpdate.packSaleTotalDinars = null;
+            }
+          }
+
+          await tx.packPayment.update({
+            where: { id: enrollment.packPaymentId },
+            data: paymentUpdate,
+          });
+        }
       }
 
       // Indépendant du paiement : le dialog envoie souvent la remise à chaque save,
