@@ -3,11 +3,9 @@
 import type { MemberOwnedPackDto } from "@/lib/admin/member-owned-packs";
 import { packCategoryMenuLabel } from "@/lib/pack-categories";
 import { formatPackPriceDt } from "@/lib/public-pack-display";
-import { useMemberBookingStore } from "@/store/member/member-booking-store";
 
 type Props = {
-  packName: string;
-  subscriptionStatusLine: string | null;
+  packs: MemberOwnedPackDto[];
 };
 
 function formatDate(value: string | null): string {
@@ -66,41 +64,42 @@ function PackDetailCard({ pack }: { pack: MemberOwnedPackDto }) {
   );
 }
 
-export function MemberPackSummaryAccordion({ packName, subscriptionStatusLine }: Props) {
-  const ownedPacks = useMemberBookingStore((state) => state.ownedPacks);
-  const packs = ownedPacks?.filter((pack) => pack.isPrimary) ?? [];
-  const displayedPacks =
-    packs.length > 0
-      ? packs
-      : ownedPacks?.filter((pack) => pack.packName === packName).slice(0, 1) ?? [];
+export function MemberPackSummaryAccordion({ packs }: Props) {
+  if (packs.length === 0) return null;
 
   return (
-    <details className="group mt-2 max-w-xl">
-      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-brand-medium/20 bg-brand-light/70 px-3 py-1.5 text-xs marker:content-none [&::-webkit-details-marker]:hidden">
-        <span className="font-semibold text-brand-dark">Pack · {packName}</span>
-        {subscriptionStatusLine ? (
-          <span className="border-l border-brand-medium/20 pl-2 font-medium text-brand-dark/65">
-            {subscriptionStatusLine}
-          </span>
-        ) : null}
-        <svg
-          viewBox="0 0 20 20"
-          className="ml-auto h-3.5 w-3.5 shrink-0 text-brand-dark/50 transition-transform group-open:rotate-180"
-          aria-hidden="true"
-        >
-          <path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </summary>
-      {displayedPacks.map((pack) => (
-        <div key={pack.enrollmentId}>
-          {pack.category ? (
-            <p className="mt-2 text-[11px] font-medium text-brand-dark/55">
-              Catégorie · {packCategoryMenuLabel(pack.category)}
-            </p>
-          ) : null}
-          <PackDetailCard pack={pack} />
-        </div>
-      ))}
-    </details>
+    <div className="mb-4 space-y-2">
+      {packs.map((pack) => {
+        const totalSessions =
+          pack.totalSessions ??
+          (pack.courseQuotas.length > 0
+            ? pack.courseQuotas.reduce((total, quota) => total + quota.sessionCount, 0)
+            : pack.sessionCount);
+
+        return (
+          <details key={pack.enrollmentId} className="group rounded-xl border border-brand-medium/20 bg-white shadow-sm">
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2.5 marker:content-none [&::-webkit-details-marker]:hidden">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold text-brand-dark">Pack · {pack.packName}</p>
+                <p className="mt-0.5 text-[11px] font-medium text-brand-dark/55">
+                  Reste {pack.remainingSessions}{totalSessions != null ? `/${totalSessions}` : ""}
+                  {pack.category ? ` · ${packCategoryMenuLabel(pack.category)}` : ""}
+                </p>
+              </div>
+              <svg
+                viewBox="0 0 20 20"
+                className="h-4 w-4 shrink-0 text-brand-dark/50 transition-transform group-open:rotate-180"
+                aria-hidden="true"
+              >
+                <path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </summary>
+            <div className="px-3 pb-3">
+              <PackDetailCard pack={pack} />
+            </div>
+          </details>
+        );
+      })}
+    </div>
   );
 }

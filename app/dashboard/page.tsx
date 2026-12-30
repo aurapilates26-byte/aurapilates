@@ -9,6 +9,7 @@ import { redirect } from "next/navigation";
 import { coachLandingPath, parseDashboardRole } from "@/lib/admin/access";
 import { requireUser } from "@/lib/auth";
 import { getMemberPackSummary } from "@/lib/member/member-pack-summary";
+import { listMemberOwnedPacks } from "@/lib/admin/member-owned-packs";
 import { prisma } from "@/lib/prisma";
 import {
   formatYmdLocal,
@@ -65,6 +66,7 @@ export default async function DashboardPage() {
               displayName: null as string | null,
               packName: null as string | null,
               subscriptionStatusLine: null as string | null,
+              ownedPacks: [],
               reservedThisWeek: 0,
               reservedWaitlist: 0,
               nextSessionDateYmd: "—",
@@ -74,6 +76,7 @@ export default async function DashboardPage() {
           const displayName = `${member.firstName ?? ""} ${member.lastName ?? ""}`.trim() || null;
 
           const packSummary = await getMemberPackSummary(member.id);
+          const ownedPacks = await listMemberOwnedPacks(member.id);
           const today = startOfLocalToday();
 
           const fromYmd = formatYmdLocal(today);
@@ -121,6 +124,7 @@ export default async function DashboardPage() {
             displayName,
             packName: packSummary.packName,
             subscriptionStatusLine: packSummary.subscriptionStatusLine,
+            ownedPacks,
             reservedThisWeek,
             reservedWaitlist,
             nextSessionDateYmd: nextSessionDateLabel,
@@ -134,14 +138,6 @@ export default async function DashboardPage() {
       <DashboardHeader
         role={role}
         showRoleLine={false}
-        description={
-          role === "MEMBRE" && memberStats?.packName ? (
-            <MemberPackSummaryAccordion
-              packName={memberStats.packName}
-              subscriptionStatusLine={memberStats.subscriptionStatusLine}
-            />
-          ) : undefined
-        }
         title={
           role === "SUPER_ADMIN" && adminOverview ? (
             <div className="space-y-2">
@@ -161,6 +157,7 @@ export default async function DashboardPage() {
       />
       {role === "MEMBRE" && memberStats ? (
         <>
+          <MemberPackSummaryAccordion packs={memberStats.ownedPacks} />
           <DashboardOverviewCardsMember initialStats={memberStats} />
           <MemberMyReservations />
           <MemberReservationsClient embedded />
