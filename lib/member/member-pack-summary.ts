@@ -10,6 +10,7 @@ import { packExpiresAtLocal } from "@/lib/member-pack-period";
 import { prisma } from "@/lib/prisma";
 
 export type MemberPackSummary = {
+  packName: string | null;
   remainingSessions: number | null;
   totalSessions: number | null;
   /** Réservations confirmées à venir (débitent une séance). */
@@ -37,6 +38,7 @@ export async function getMemberPackSummary(memberId: string): Promise<MemberPack
       pack: {
         select: {
           id: true,
+          name: true,
           sessionCount: true,
           durationDays: true,
           courseQuotas: { select: { courseSlug: true, sessionCount: true } },
@@ -48,6 +50,7 @@ export async function getMemberPackSummary(memberId: string): Promise<MemberPack
 
   if (!member?.packId || !member.pack) {
     return {
+      packName: null,
       remainingSessions: null,
       totalSessions: null,
       reservedConfirmed: 0,
@@ -120,6 +123,7 @@ export async function getMemberPackSummary(memberId: string): Promise<MemberPack
         : `Reste ${remainingSessions ?? 0}/${totalSessions}${packPeriodActive ? "" : " · pack expiré"}`;
 
   return {
+    packName: member.pack.name,
     remainingSessions,
     totalSessions,
     reservedConfirmed,

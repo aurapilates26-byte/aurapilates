@@ -3,6 +3,7 @@ import { DashboardOverviewCardsMember } from "@/components/dashboard/overview-ca
 import { DashboardHeader } from "@/components/dashboard/header";
 import { MemberMyReservations } from "@/components/dashboard/member-my-reservations";
 import { MemberReservationsClient } from "@/components/dashboard/member-reservations-client";
+import { MemberPackSummaryAccordion } from "@/components/dashboard/member-pack-summary-accordion";
 import { fetchAdminOverviewSnapshot } from "@/lib/admin/overview-metrics";
 import { redirect } from "next/navigation";
 import { coachLandingPath, parseDashboardRole } from "@/lib/admin/access";
@@ -62,6 +63,8 @@ export default async function DashboardPage() {
           if (!member) {
             return {
               displayName: null as string | null,
+              packName: null as string | null,
+              subscriptionStatusLine: null as string | null,
               reservedThisWeek: 0,
               reservedWaitlist: 0,
               nextSessionDateYmd: "—",
@@ -116,6 +119,8 @@ export default async function DashboardPage() {
 
           return {
             displayName,
+            packName: packSummary.packName,
+            subscriptionStatusLine: packSummary.subscriptionStatusLine,
             reservedThisWeek,
             reservedWaitlist,
             nextSessionDateYmd: nextSessionDateLabel,
@@ -129,6 +134,14 @@ export default async function DashboardPage() {
       <DashboardHeader
         role={role}
         showRoleLine={false}
+        description={
+          role === "MEMBRE" && memberStats?.packName ? (
+            <MemberPackSummaryAccordion
+              packName={memberStats.packName}
+              subscriptionStatusLine={memberStats.subscriptionStatusLine}
+            />
+          ) : undefined
+        }
         title={
           role === "SUPER_ADMIN" && adminOverview ? (
             <div className="space-y-2">

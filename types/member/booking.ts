@@ -1,4 +1,5 @@
 export type MemberPackSummary = {
+  packName: string | null;
   remainingSessions: number | null;
   totalSessions: number | null;
   reservedConfirmed: number;
