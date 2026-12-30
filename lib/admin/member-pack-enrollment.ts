@@ -795,7 +795,7 @@ export async function getEnrollmentPaymentTotals(
   if (payment.paymentKind === "CREDIT") {
     return {
       totalPaidDinars: 0,
-      packPaymentMethod: null,
+      packPaymentMethod: payment.paymentMethod,
       depositPaymentMethod: null,
     };
   }

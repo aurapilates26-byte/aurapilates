@@ -431,6 +431,7 @@ export async function sumPackPaymentsForMemberPack(
   let depositPaymentMethod: PackPaymentMethod | null = null;
   let fullPaymentMethod: PackPaymentMethod | null = null;
   let balancePaymentMethod: PackPaymentMethod | null = null;
+  let creditPaymentMethod: PackPaymentMethod | null = null;
   for (const row of rows) {
     totalPaid += row.amountDinars;
     if (row.paymentKind === "DEPOSIT") {
@@ -443,12 +444,19 @@ export async function sumPackPaymentsForMemberPack(
     if (row.paymentKind === "BALANCE") {
       balancePaymentMethod = row.paymentMethod;
     }
+    if (row.paymentKind === "CREDIT") {
+      creditPaymentMethod = row.paymentMethod;
+    }
   }
   return {
     totalPaid,
     depositPaid,
     depositPaymentMethod,
-    packPaymentMethod: fullPaymentMethod ?? balancePaymentMethod ?? depositPaymentMethod,
+    packPaymentMethod:
+      fullPaymentMethod ??
+      balancePaymentMethod ??
+      depositPaymentMethod ??
+      creditPaymentMethod,
   };
 }
 
