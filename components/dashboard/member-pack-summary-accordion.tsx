@@ -3,6 +3,11 @@
 import type { MemberOwnedPackDto } from "@/lib/admin/member-owned-packs";
 import { packCategoryMenuLabel } from "@/lib/pack-categories";
 import { formatPackPriceDt } from "@/lib/public-pack-display";
+import {
+  classifyPrimaryPackKind,
+  MEMBER_PRIMARY_PACK_KIND_LABELS,
+  memberPrimaryPackBadgeClass,
+} from "@/lib/member-primary-pack-state";
 
 type Props = {
   packs: MemberOwnedPackDto[];
@@ -75,6 +80,21 @@ export function MemberPackSummaryAccordion({ packs }: Props) {
           (pack.courseQuotas.length > 0
             ? pack.courseQuotas.reduce((total, quota) => total + quota.sessionCount, 0)
             : pack.sessionCount);
+        const badgeKind = classifyPrimaryPackKind({
+          hasPack: true,
+          packStartedAt: pack.packStartedAt ? new Date(pack.packStartedAt) : null,
+          packExpiresAt: pack.packExpiresAt ? new Date(pack.packExpiresAt) : null,
+          prolongedAt: pack.prolongedAt ? new Date(pack.prolongedAt) : null,
+          consumedSessions: pack.consumedSessions,
+          totalSessions,
+          remainingSessions: pack.remainingSessions,
+        });
+        const courseSummary =
+          pack.courseQuotaRemaining.length > 0
+            ? pack.courseQuotaRemaining
+                .map((quota) => `${quota.courseLabel} ${quota.consumed}/${quota.total}`)
+                .join(" · ")
+            : null;
 
         return (
           <details key={pack.enrollmentId} className="group rounded-xl border border-brand-medium/20 bg-white shadow-sm">
@@ -82,10 +102,16 @@ export function MemberPackSummaryAccordion({ packs }: Props) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold text-brand-dark">Pack · {pack.packName}</p>
                 <p className="mt-0.5 text-[11px] font-medium text-brand-dark/55">
-                  Reste {pack.remainingSessions}{totalSessions != null ? `/${totalSessions}` : ""}
+                  Séances {pack.consumedSessions}{totalSessions != null ? `/${totalSessions}` : ""}
+                  {courseSummary ? ` · ${courseSummary}` : ""}
                   {pack.category ? ` · ${packCategoryMenuLabel(pack.category)}` : ""}
                 </p>
               </div>
+              <span
+                className={`inline-flex shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${memberPrimaryPackBadgeClass(badgeKind)}`}
+              >
+                {MEMBER_PRIMARY_PACK_KIND_LABELS[badgeKind]}
+              </span>
               <svg
                 viewBox="0 0 20 20"
                 className="h-4 w-4 shrink-0 text-brand-dark/50 transition-transform group-open:rotate-180"
